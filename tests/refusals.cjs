@@ -276,6 +276,36 @@ const topTwo = (d) => evals(d).filter((e) => !e.hardFails.length && !e.homeTimeF
   ok('one deep ask leaves operations more tired than one shallow ask', deep > shallow,
     `shallow ${shallow} vs deep ${deep}`);
 
+  head('11. A yes makes it the dispatch, and it can be accepted');
+  // Reported from play, just off probation: asked for the fourth load, told "Fine — take it", and the
+  // board still showed the original as the dispatch, with only the Ask button on the granted load.
+  // The answer is a seeded roll, so the yes is planted rather than fished for.
+  await atRank('company', 90);
+  await board(4);
+  d = un(await api('/board/evaluate', 'POST'));
+  list = topTwo(d);
+  const wanted = list[list.length - 1];
+  const original = d.authorizedLoadId;
+  ok('the fixture has a different load at the top', original && original !== wanted.load.id,
+    `${list.length} clear, wanted #${list.length}`);
+  st = await api('/export');
+  st.alternateAsks = [{ gameTime: st.status.gameTime, loadId: wanted.load.id, cargo: wanted.load.cargo,
+    lane: '', reason: 'better lane', position: list.length, weight: 1, granted: true, spent: false,
+    rankAtTime: 'company' }];
+  await api('/import', 'POST', st);
+  d = un(await api('/board/evaluate', 'POST'));
+  ok('the granted load is now the dispatch', d.authorizedLoadId === wanted.load.id, d.headline);
+  ok('and the board says why', (d.dispatchNotes || []).some((n) => /operations said yes/.test(n)),
+    (d.dispatchNotes || []).find((n) => /said yes/.test(n)) || '(no note)');
+  const leftBefore = (await api('/bootstrap')).views.refusals.remaining;
+  const auth = await api('/dispatch/authorize', 'POST', { loadId: wanted.load.id });
+  ok('accepting it books that load', un(auth).trip?.destCity === wanted.load.destCity || auth.trip?.destCity === wanted.load.destCity,
+    (auth.trip || un(auth).trip || {}).destCity);
+  const leftAfter = (await api('/bootstrap')).views.refusals.remaining;
+  ok('and spends none of the week\'s refusals', leftAfter === leftBefore, `${leftBefore} -> ${leftAfter}`);
+  st = await api('/export');
+  ok('the yes is used up', st.alternateAsks[0].spent === true);
+
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
 })().catch((e) => { console.error('FATAL', e); process.exit(1); });

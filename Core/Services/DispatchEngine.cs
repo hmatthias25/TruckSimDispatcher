@@ -280,6 +280,22 @@ public static class DispatchEngine
                 $"one that still makes the window: {Hhmm.Of(onTime.Feasibility.SlackHours)} to spare at the gate. No room for a bad day " +
                 "on this one — keep it moving.");
 
+        // A load operations has said yes to is the dispatch. Reported from play, just off probation: asked for the
+        // fourth load, was told "Fine — take it, and I will move the other one", and the board went on showing the
+        // original as the dispatch with the same Ask button on the granted one and nothing to accept it with. Authorize
+        // already honoured the yes; the board never heard about it. Only a load that still clears — a yes is not a
+        // licence to run something that has since gone infeasible — and it skips the city-board hold, because the
+        // driver has already picked their load and operations has agreed to it.
+        var granted = clear.FirstOrDefault(e => Alternates.Approved(s, e.Load.Id) != null);
+        if (granted != null)
+        {
+            clear.Remove(granted);
+            clear.Insert(0, granted);
+            decision.DispatchNotes.Add(
+                $"You asked for the {granted.Load.Cargo} to {Place(granted.Load.DestCity, granted.Load.DestState)} and " +
+                "operations said yes, so that is your dispatch now. Accept it below; it costs none of your refusals.");
+        }
+
         // A handful of loads at one dock is not the town. The board screen has always said "show me these
         // first; if none of them work I will ask for the whole city" — but the asking only ever happened
         // down the rejection path, so a merely acceptable local load got committed to and the city was
@@ -289,7 +305,7 @@ public static class DispatchEngine
         // A hold, not a rejection. The board stays up, the load it would have taken is named as the
         // backup, and authorizing that load directly is the override for when a dock really is all there
         // is — which happens, and the driver can see their own game.
-        if (clear.Count > 0 && !searching && (HomeTime.WantCityBoardFirst(s, clear) ?? WeakDockBoard(s, clear)) is { } ask)
+        if (clear.Count > 0 && !searching && granted == null && (HomeTime.WantCityBoardFirst(s, clear) ?? WeakDockBoard(s, clear)) is { } ask)
         {
             decision.RejectAll = false;
             decision.WantCityBoard = true;
