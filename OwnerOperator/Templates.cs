@@ -21,7 +21,7 @@ public static class Templates
 
     public static string GetsYouHome(string said) => $"And it gets you home: I hear {said}.";
 
-    public static string AtTheDock(BoardLoad l) => $"It's out of {l.Shipper}, so you're right there: no empty miles.";
+    public static string AtTheDock(BoardLoad l) => $"It's out of {l.Shipper}, so you're right there: no empty {Units.DistWord}.";
 
     public static string ExpiryWarning(double hoursLeft) =>
         $"Heads up: that one comes off the board in {Hhmm.Of(hoursLeft)}. Can you get there in time?";
@@ -139,7 +139,7 @@ public static class Templates
     public static string Stands(decimal offer) => $"{M(offer)} stands.";
 
     public static string Detention(Broker b, Personality p, decimal offer) => Pick(p,
-        ("Corporate", $"Detention at $40 an hour after two hours can be added. The rate remains {M(offer)}."),
+        ("Corporate", $"Detention at {Units.Money0(40m)} an hour after two hours can be added. The rate remains {M(offer)}."),
         ("Hustler", $"Sure, sure, detention, forty after two. {M(offer)}."),
         ("", $"Detention at forty an hour after two. Rate's still {M(offer)}."));
 
@@ -187,7 +187,7 @@ public static class Templates
     /// <summary>Calling the broker you are booked on a lane with: they point you at the job for it, at the lane rate.</summary>
     public static string OnTheLane(Broker b, Lane lane, List<BoardLoad> jobs, bool close)
     {
-        var rate = $"{Units.Money(lane.RatePerMile)}/mi";
+        var rate = Units.PerDistance(lane.RatePerMile);
         if (jobs.Count == 0)
             return Hello(b) + $" You're on {lane.Number} with me, out of {lane.PickupCity}. Get me that board when you're there and " +
                    $"I'll find you the one at {rate}. If there's nothing, press Nothing fits and we'll settle up.";
@@ -195,8 +195,8 @@ public static class Templates
         var pay = Math.Min(j.GameRevenue, Math.Round(lane.RatePerMile * (decimal)j.LoadedMiles, 2));
         return Hello(b) + (close
             ? $" Nothing out of {lane.PickupCity} runs quite like we said, so here's the closest: {j.Cargo} to {j.DestCity}, {j.DestState}, " +
-              $"{j.LoadedMiles:N0} mi, at the lane's {rate}, {Units.Money(pay)}. Take it for the lane on your board, or press Nothing fits."
-            : $" {lane.Number}'s right there: {j.Cargo} to {j.DestCity}, {j.DestState}, {j.LoadedMiles:N0} mi at {rate}, {Units.Money(pay)}. " +
+              $"{Units.Distance(j.LoadedMiles)}, at the lane's {rate}, {Units.Money(pay)}. Take it for the lane on your board, or press Nothing fits."
+            : $" {lane.Number}'s right there: {j.Cargo} to {j.DestCity}, {j.DestState}, {Units.Distance(j.LoadedMiles)} at {rate}, {Units.Money(pay)}. " +
               "Take it for the lane on your board.");
     }
 

@@ -164,6 +164,14 @@ A Timocom/Trans.eu-style board where forwarders post jobs and carriers bid.
 - In the C#: about 30 places write `$`, "a mile", "/mi" or "per mile" directly. Route them through `Units`.
 - In `ui/app.js`: about 22 "mi" and 23 "gal" in the text. Route them through the unit labels the server sends, as the Dispatcher's UI does.
 - `Lanes` mentions IFTA, which is American. Remove it, or find a European equivalent.
+
+*Built 2026-12-10.*
+- **One rule for units, as in the Dispatcher.** The API stores and takes US figures everywhere: miles, gallons, pounds, money per mile. The page shows and reads the career's units, converting both ways. This reverses step 1's note: the opening odometer is converted by the page, not the server.
+- **The snapshot** now carries `units` (`Units.View`) and `gameName`.
+- **On the page**: about 75 places use the helpers (`dist`, `perDist`, `vol`, `fuelPrice`, `econ`, `wt`, and `toMi`/`toGal`/`toLb`/`toPerMile` for what is typed). "State" labels and headings read "Country", and "ATS" in running text names the career's game.
+- **On the server**: every distance, rate and fuel figure written into text goes through `Units`. ATS wording is unchanged.
+- **Found on the way: the phone AI's figure check knew only dollars.** In ETS2, a model that changed a euro figure would have passed. It now recognises €, £ and CHF too.
+- **The phone AI's intent reader** gets a prompt per game, with countries and ETS2's regions in ETS2. Its fallback matches country names.
 - Tolls: ETS2 charges at toll gates, and Owner-Operator's Monday game-bank check already catches money that went out unlogged (`Finance`). Nothing new is needed for 0.93. A per-country toll estimate in the profit ranking is an open question.
 
 ### 10. Manuals and tests

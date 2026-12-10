@@ -658,8 +658,8 @@ public static class Lanes
         var lo = here.Min(v => v.Load.LoadedMiles);
         var hi = here.Max(v => v.Load.LoadedMiles);
         return into == 0 ? $"Nothing on the {lane.PickupCity} board goes into the {lane.DestRegion}."
-            : $"Nothing on the {lane.PickupCity} board runs {lane.MinMiles:N0}-{lane.MaxMiles:N0} mi into the {lane.DestRegion}: " +
-              $"its jobs run {lo:N0} to {hi:N0} mi.";
+            : $"Nothing on the {lane.PickupCity} board runs {Units.Dist(lane.MinMiles):N0}-{Units.Distance(lane.MaxMiles)} into the {lane.DestRegion}: " +
+              $"its jobs run {Units.Dist(lo):N0} to {Units.Distance(hi)}.";
     }
 
     /// <summary>
@@ -672,7 +672,7 @@ public static class Lanes
         if (Calls.ActiveBooking(c) is { } busy) throw new InvalidOperationException($"Deliver {busy.Number} first.");
         var board = LoadDesk.Evaluate(c);
         var v = Matches(c, lane, board).Jobs.FirstOrDefault(x => x.Load.Id == loadId)
-                ?? throw new InvalidOperationException($"That job does not fit {lane.Number}: it has to start in {lane.PickupCity}, deliver into the {lane.DestRegion}, and run {lane.MinMiles:N0} to {lane.MaxMiles:N0} mi.");
+                ?? throw new InvalidOperationException($"That job does not fit {lane.Number}: it has to start in {lane.PickupCity}, deliver into the {lane.DestRegion}, and run {Units.Dist(lane.MinMiles):N0} to {Units.Distance(lane.MaxMiles)}.");
         var broker = c.Brokers.First(b => b.Id == lane.BrokerId);
         var rate = Math.Min(v.Load.GameRevenue, Math.Round(lane.RatePerMile * (decimal)v.Load.LoadedMiles, 2));
         var booking = new Booking
@@ -697,7 +697,7 @@ public static class Lanes
         broker.LoadsBooked++;
         c.Game.Board.Clear();   // booked: the board is done with
         OoStore.Log(c, "broker", $"{lane.Number} matched: {booking.Number}, {v.Load.Cargo} to {v.Load.DestCity}, {v.Load.DestState}, " +
-                                 $"{Units.Money(rate)} ({Units.Money(lane.RatePerMile)}/mi).", booking.Number);
+                                 $"{Units.Money(rate)} ({Units.PerDistance(lane.RatePerMile)}).", booking.Number);
         return booking;
     }
 

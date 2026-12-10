@@ -23,7 +23,7 @@ public static class Seasons
 
     // Core's ETS2 regions (Carriers.RegionOf), less the Middle East: ETS2 reaches it only by ferry, and whether it gets
     // forwarders of its own is open (the ETS2 plan, open question 3). A load there still has a region; nobody is based in it.
-    private static readonly string[] Ets2Regions =
+    public static readonly string[] Ets2RegionList =
         { "British Isles", "Benelux & France", "Central", "Nordic", "Baltic", "Eastern", "Iberia", "Italy & Balkans", "South-east" };
     // Provisional until the European seasons are written (the ETS2 plan, step 6): where winter slows building and wants fuel.
     private static readonly HashSet<string> Ets2North = new() { "British Isles", "Central", "Nordic", "Baltic", "Eastern" };
@@ -31,7 +31,7 @@ public static class Seasons
     private static bool IsEts2 => GameProfile.Current.Id == GameProfile.Ets2.Id;
 
     /// <summary>The regions brokers work and freight is spoken of in, for the career's game. ATS's order is fixed: the roster is generated over it.</summary>
-    public static string[] Regions => IsEts2 ? Ets2Regions : AtsRegions;
+    public static string[] Regions => IsEts2 ? Ets2RegionList : AtsRegions;
     private static HashSet<string> North => IsEts2 ? Ets2North : AtsNorth;
 
     /// <summary>Busy at or over this, slow at or under that: said on the board and the phone.</summary>

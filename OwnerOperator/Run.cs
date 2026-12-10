@@ -371,7 +371,7 @@ public static class Run
             var pct = variance / trip.DispatchedMiles * 100;
             audit.MileageFindings.Add($"Listed {Units.Distance(trip.DispatchedMiles)}, ran {Units.Distance(trip.ActualMiles)} " +
                                       $"({Units.Dist(variance):+0;-0;0} {Units.DistUnit}, {pct:+0.#;-0.#;0}%).");
-            if (pct > 12) audit.MileageFindings.Add("Out-of-route miles are high: a detour or a wrong turn costs fuel and hours.");
+            if (pct > 12) audit.MileageFindings.Add($"Out-of-route {Units.DistWord} are high: a detour or a wrong turn costs fuel and hours.");
         }
         audit.MileageFindings.AddRange(mileage.Explain);
         audit.MileageFindings.AddRange(mileage.Warnings);

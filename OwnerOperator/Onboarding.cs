@@ -77,8 +77,8 @@ public static class Onboarding
         var at = GameClock.FromDayTime(r.Day, r.Time)
                  ?? throw new InvalidOperationException("The game's time of day, as HH:MM.");
         if (r.Odometer < 0) throw new InvalidOperationException("The odometer cannot be negative.");
-        // Figures come in the game's own unit (km in ETS2) and are kept in miles, as Core keeps every distance.
-        var odometer = r.Odometer / Units.For(s).DistancePerMile;
+        // In miles, as every figure the API takes: the page converts what the player typed in the game's own unit.
+        var odometer = r.Odometer;
 
         var preset = Presets.FirstOrDefault(p => p.Equals(r.Preset ?? "", StringComparison.OrdinalIgnoreCase)) ?? "Normal";
         var name = string.IsNullOrWhiteSpace(r.DriverName) ? "Owner-Operator" : r.DriverName.Trim();

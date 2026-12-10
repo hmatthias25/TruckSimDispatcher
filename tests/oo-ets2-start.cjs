@@ -2,7 +2,8 @@
  *
  *   - the first screen offers ETS2's own cities, and asking for them does not switch the running game
  *   - an ETS2 career starts on a European truck, EU clocks, km Long Distance limits and a cost per km
- *   - the odometer is typed in km and kept in miles, as Core keeps every distance
+ *   - the API takes miles, as Core keeps every distance; the page converts what was typed in km (step 2)
+ *   - the snapshot carries the units, and no server text in an ETS2 career is in miles, gallons or dollars (step 2)
  *   - brokers are generated over ETS2's regions, never ATS's
  *   - a start refused part-way leaves the server on the game the career on file is in
  */
@@ -31,7 +32,7 @@ const ATS_REGIONS = ['Northwest', 'West', 'Plains & Southwest', 'Midwest', 'Sout
   head('2. A refused start leaves the server where it was');
   const home = eu.find((c) => c.city === 'Dortmund' && c.state === 'DE') || eu.find((c) => c.state === 'DE');
   const base = { game: 'ETS2', driverName: 'E. Operator', homeCity: home.city, homeState: home.state, day: 1, time: '08:00',
-    level: 0, longDistance: 1, highValue: 0, fragile: 0, justInTime: 0, adr: [], odometer: 1609, preset: 'Normal' };
+    level: 0, longDistance: 1, highValue: 0, fragile: 0, justInTime: 0, adr: [], odometer: 1000, preset: 'Normal' };
   const why = await refused(() => api('/start', 'POST', { ...base, homeCity: 'Atlantis' }));
   ok('a city ETS2 does not have is refused, in ETS2 terms', /not a city I know in ETS2/.test(why), why);
   ok('no home country is asked for as a country', /country/.test(await refused(() => api('/start', 'POST', { ...base, homeState: '' }))));
@@ -44,7 +45,10 @@ const ATS_REGIONS = ['Northwest', 'West', 'Plains & Southwest', 'Midwest', 'Sout
   ok('at home', S.status.city === home.city && S.status.state === home.state, `${S.status.city}, ${S.status.state}`);
   ok('distances in km', S.settings.distanceUnit === 'km', S.settings.distanceUnit);
   ok('a European truck, older on Normal', S.truck && S.truck.make === 'Mercedes-Benz' && S.truck.year === 2016, JSON.stringify(S.truck));
-  ok('the odometer typed in km is kept in miles', Math.abs(S.status.odometer - 1000) < 1, `${S.status.odometer}`);
+  ok('the odometer is kept in miles, as sent', Math.abs(S.status.odometer - 1000) < 1, `${S.status.odometer}`);
+  ok('the page is told the units: km, litres, kg and euros', S.units && S.units.distance === 'km' && S.units.volume === 'L'
+    && S.units.weight === 'kg' && S.units.symbol === '€' && Math.abs(S.units.distancePerMile - 1.609344) < 0.001, JSON.stringify(S.units));
+  ok('and the game by name', S.gameName === 'ETS2', S.gameName);
   ok('EU clocks, not the US 11 and 14', S.hos.drive > 0 && S.hos.drive <= 10, JSON.stringify(S.hos));
   ok('the Long Distance table is in km', S.settings.longDistanceLimits[1] === 650, JSON.stringify(S.settings.longDistanceLimits));
   ok('and held against loads in miles', Math.abs(S.settings.longDistanceLimit - 650 / 1.609344) < 1, `${S.settings.longDistanceLimit}`);
@@ -68,6 +72,17 @@ const ATS_REGIONS = ['Northwest', 'West', 'Plains & Southwest', 'Midwest', 'Sout
   ok('and planned', S.board.every((v) => v.feasibility && v.feasibility.verdict !== 'Infeasible'),
     S.board.map((v) => `${v.load.destCity} ${v.feasibility?.verdict}`).join(' | '));
   ok('cost is the cost per mile times the miles', S.board.every((v) => Math.abs(v.cost - 2.01 * v.miles) < 0.05));
+
+  head('6. Server text in an ETS2 career is in km, litres and euros');
+  const cpm = await refused(() => api('/settings', 'POST', { costPerMile: 50 }));
+  ok('a cost out of range is said per km, in euros', /cost per km between €0 and €12\.43/.test(cpm), cpm);
+  S = await api('/fuel', 'POST', { gallons: 100, pricePerGal: 6.5, city: home.city, state: home.state, odometer: 1010 });
+  // Field names are data, not words on screen: "mpg" as a key is fine, "6.5 mpg" in a sentence is not.
+  const said = JSON.stringify(S).replace(/"[A-Za-z0-9_]+":/g, "");
+  const fuelLine = (S.log || S.events || []).map((e) => e.message || e).find((m) => /^Fuel:/.test(m)) || '';
+  ok('a fill is logged in litres at a price per litre', !fuelLine || /378\.5 L at €1\.72\/L/.test(fuelLine), fuelLine || '(not in the snapshot)');
+  ok('no US units anywhere in the snapshot', !/\d mi\b|\/mi\b|\d gal\b|\/gal\b|\$\d|\bmpg\b/.test(said),
+    (said.match(/.{40}(\d mi\b|\/mi\b|\d gal\b|\/gal\b|\$\d|\bmpg\b).{20}/) || [''])[0]);
 
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);

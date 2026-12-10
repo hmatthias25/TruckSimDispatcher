@@ -3,7 +3,54 @@
 
 const $ = (id) => document.getElementById(id);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const money = (n) => (n < 0 ? '-$' : '$') + Math.abs(Number(n || 0)).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+/* ---- units (Owner-Operator 0.93, the ETS2 plan step 2)
+   Every figure the server sends and takes is stored US: miles, US gallons, pounds, money per mile and per gallon.
+   The page shows and reads them in the career's own units (S.units: km, litres and kg in ETS2), converting both ways,
+   as the company-driver app's page does. Before the first snapshot it is the US system. */
+const UNITS_US = { id: 'US', distance: 'mi', distancePerMile: 1, volume: 'gal', volumePerGallon: 1,
+  weight: 'lb', weightPerPound: 1, economy: 'mpg', symbol: '$' };
+const UN = () => (typeof S !== 'undefined' && S && S.units) || UNITS_US;
+const SYM = () => UN().symbol || '$';
+const money = (n) => (n < 0 ? '-' : '') + SYM() + Math.abs(Number(n || 0)).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+/** The distance unit: "mi" or "km". */
+const DU = () => UN().distance;
+/** "miles" or "km", for running text. */
+const DUW = () => (UN().id === 'metric' ? 'km' : 'miles');
+/** "mile" or "km", for "per mile". */
+const DU1 = () => (UN().id === 'metric' ? 'km' : 'mile');
+/** A distance stored in miles, as the number shown. */
+const distN = (mi) => (Number(mi) || 0) * UN().distancePerMile;
+/** "1,234 mi" or "1,986 km". */
+const dist = (mi, d = 0) => `${num(distN(mi), d)} ${DU()}`;
+/** A rate stored per mile, as "$1.23/mi" or "€0.76/km". */
+const perDist = (perMile) => (perMile == null ? '--' : `${money((Number(perMile) || 0) / UN().distancePerMile)}/${DU()}`);
+/** A rate stored per mile, as the bare number shown per mile or km. */
+const perDistN = (perMile) => (Number(perMile) || 0) / UN().distancePerMile;
+/** The fuel unit: "gal" or "L". */
+const VU = () => UN().volume;
+const volN = (gal) => (Number(gal) || 0) * UN().volumePerGallon;
+/** "85.0 gal" or "321.8 L". */
+const vol = (gal, d = 1) => `${num(volN(gal), d)} ${VU()}`;
+/** A price stored per gallon, as "$6.32/gal" or "€1.67/L". */
+const fuelPrice = (perGal) => (perGal == null ? '--' : `${money((Number(perGal) || 0) / UN().volumePerGallon)}/${VU()}`);
+/** Economy stored in mpg, as "6.5 mpg" or "36.2 L/100 km". */
+const econ = (mpg, d = 1) => (mpg == null ? '--' : UN().id === 'metric'
+  ? (Number(mpg) > 0 ? `${(235.214583 / mpg).toFixed(d)} L/100 km` : '-- L/100 km')
+  : `${Number(mpg).toFixed(d)} mpg`);
+/** The weight unit: "lb" or "kg". */
+const WU = () => UN().weight;
+/** "42,000 lb" or "19,051 kg". */
+const wt = (lb) => `${num((Number(lb) || 0) * UN().weightPerPound)} ${WU()}`;
+/** What the player typed, back into what is stored. Blank and zero pass through as they are. */
+const toMi = (shown) => (shown ? shown / UN().distancePerMile : shown);
+const toGal = (shown) => (shown ? shown / UN().volumePerGallon : shown);
+const toLb = (shown) => (shown ? shown / UN().weightPerPound : shown);
+const toPerMile = (shown) => (shown ? shown * UN().distancePerMile : shown);
+const toPerGal = (shown) => (shown ? shown * UN().volumePerGallon : shown);
+/** The game, in its own words: "ATS" or "ETS2"; and what a two-letter place code is in it: a state, or a country. */
+const GAME = () => (S && S.gameName) || 'ATS';
+const PLACE = () => (S && S.game === 'ETS2' ? 'Country' : 'State');
+const PLACE_EG = () => (S && S.game === 'ETS2' ? 'City, CC' : 'City, ST');
 const pad2 = (n) => String(n).padStart(2, '0');
 const hhmm = (h) => { if (h == null) return '--'; const m = Math.round(h * 60); return `${Math.floor(m / 60)}:${pad2(m % 60)}`; };
 const num = (n, d = 0) => Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -139,8 +186,8 @@ function clocksPrompt(title, sub, go) {
     <p>${esc(sub)}${onRun ? ' On a run, where and when you are as well: the rest of this one is planned from there.' : ''}</p>
     ${onRun ? `<div class="grid4">${dayTimeInput('pc-time', S.status.gameTime, 'Game day and time')}
       <label>City<input id="pc-city" value="${esc(S.status.city)}"></label>
-      <label>State<input id="pc-state" class="up" maxlength="2" value="${esc(S.status.state)}"></label>
-      <label>Odometer now<input id="pc-odo" type="number" placeholder="optional, last: ${S.status.odometer}"></label></div>` : ''}
+      <label>${PLACE()}<input id="pc-state" class="up" maxlength="2" value="${esc(S.status.state)}"></label>
+      <label>Odometer now<input id="pc-odo" type="number" placeholder="optional, last: ${num(distN(S.status.odometer))}"></label></div>` : ''}
     ${clockFields('pc', S.hos, true)}
     <p class="hint">Off your HOS display, as it reads now. Telling a broker your hours is how they know how far they can plan you.</p>
     <div class="row-actions"><div class="spacer"></div><button class="btn primary" id="pc-go">Tell them</button></div>`);
@@ -151,7 +198,7 @@ function clocksPrompt(title, sub, go) {
       if (onRun) {
         const at = readWhen('pc-time');
         await api('/status', 'POST', { locationCity: $('pc-city').value, locationState: $('pc-state').value, day: at.day, time: at.time,
-          odometer: Number($('pc-odo').value) || null });
+          odometer: toMi(Number($('pc-odo').value)) || null });
       }
       closeModal(); await go(clocks);
     } catch (e) { toast(e.message, 'bad'); }
@@ -288,7 +335,7 @@ async function startCareer() {
     fragile: Number($('st-fr').value),
     justInTime: Number($('st-jit').value),
     adr: [...document.querySelectorAll('#st-adr input:checked')].map((i) => i.value),
-    odometer: Number($('st-odo').value),
+    odometer: toMi(Number($('st-odo').value)),
     preset: document.querySelector('input[name=preset]:checked').value,
     family: readFamily('stf'),
     startMonth: Number($('st-month').value),
@@ -328,7 +375,7 @@ function render() {
     stat('Drive', hhmm(h.drive), h.drive < 1 ? 'warn' : 'ok') +
     stat('Shift', hhmm(h.shift), h.shift < 1 ? 'warn' : 'ok') +
     stat('Cycle', hhmm(h.cycle), h.cycle < 11 ? 'warn' : 'ok') +
-    stat('Cost', `${money(S.settings.costPerMile)}/${S.settings.distanceUnit}`) +
+    stat('Cost', perDist(S.settings.costPerMile)) +
     stat('Can spend', S.gameBank.allowedToSpend == null ? '--' : money(S.gameBank.allowedToSpend), S.gameBank.notYours > 0 ? 'warn' : '') +
     stat('Home life', `${S.home.score} ${S.home.band}`, S.home.score >= 70 ? 'ok' : S.home.score >= 40 ? 'warn' : 'bad');
   phoneAlert();
@@ -426,21 +473,21 @@ function laneBanner() {
   return `<div class="callout info"><h4>Lane ${esc(l.number)} with ${esc(l.brokerName)}</h4>
     <p>Pick up in <b>${esc(l.pickupCity)}, ${esc(l.pickupState)}</b> from ${esc(gt(l.pickupFromGameTime))} to
       ${esc(gt(l.pickupToGameTime))}, ${l.homeFor ? `delivering <b>home to ${esc(l.homeCity)}</b> (any job ending near it)`
-        : `delivering into the <b>${esc(l.destRegion)}</b>, ${l.minMiles}-${l.maxMiles} mi${l.leanedFor ? ` (busy for ${esc(l.leanedFor)} this month)` : ''}${
+        : `delivering into the <b>${esc(l.destRegion)}</b>, ${num(distN(l.minMiles))}-${dist(l.maxMiles)}${l.leanedFor ? ` (busy for ${esc(l.leanedFor)} this month)` : ''}${
           l.want ? `, and you asked for one <b>${esc(l.want)}</b>` : ''}`},
-      at <b>${money(l.ratePerMile)}/mi</b> (never above the game's pay).</p>
+      at <b>${perDist(l.ratePerMile)}</b> (never above the game's pay).</p>
     ${atDockStage() && !fits ? `<p class="said"><b>${esc(l.rep || l.brokerName)}:</b> ${S.laneAskCity
         ? `"Nothing at ${esc(l.dockName)} works for ${esc(l.number)}. Send me the whole ${esc(l.pickupCity)} board."`
         : `"You're at ${esc(l.dockName)}. Send me what they've got going out of there."`}</p>
       <p class="hint">${S.laneAskCity
         ? `Open the full Freight Market board for ${esc(l.pickupCity)} and paste it with <b>Full city board</b> selected.`
-        : `In ATS: <b>find other load from this location</b>, and paste those with <b>Jobs at this location</b> selected. A job right
-           here counts for the lane at ${l.dockMinMiles}-${l.dockMaxMiles} mi (the band loosened: no run across town), and you can
+        : `In ${esc(GAME())}: <b>find other load from this location</b>, and paste those with <b>Jobs at this location</b> selected. A job right
+           here counts for the lane at ${num(distN(l.dockMinMiles))}-${dist(l.dockMaxMiles)} (the band loosened: no run across town), and you can
            pick it up now.`}</p>` : ''}
     <p>${S.booking ? 'Deliver the load you are on first.'
       : atDockStage() && !fits && !(S.board || []).length ? ''
       : fits && S.laneClose ? `${S.laneWhy ? esc(S.laneWhy) + ' ' : ''}${esc(l.brokerName)} puts up the ${fits} closest instead, at the lane's
-          ${money(l.ratePerMile)}/mi on their own miles: marked below. Take one, or press <b>Nothing fits</b>.`
+          ${perDist(l.ratePerMile)} on their own ${DUW()}: marked below. Take one, or press <b>Nothing fits</b>.`
       : fits && S.laneWant && S.laneWant.none ? `<b>${esc(S.laneWant.said)}</b>`
       : fits && S.laneWant ? `${fits} job(s) on the board fit it. ${esc(S.laneWant.said)}`
       : fits ? `${fits} job(s) on the board fit it: take one below.`
@@ -524,7 +571,7 @@ function boardView() {
       ? `Just what is going out of ${esc(S.lane.dockName)}: no run to the shipper. Show the broker these first.`
       : `Everything on offer in ${esc(S.status.city)}, including jobs across town.`}</p>` : '';
   const dockLine = S.status.atDock && !atDockStage() ? `<div class="callout"><p style="margin:0">At <b>${esc(S.status.dock || 'the receiver')}</b>,
-      where you dropped: brokers offer its own jobs first (no empty miles to them).
+      where you dropped: brokers offer its own jobs first (no empty ${DUW()} to them).
       <button class="btn tiny" id="dk-leave">I've left the dock</button>
       <span class="hint">After a rest of 8 hours or more, the app takes it you have.</span></p></div>` : '';
   return whereHtml() + bookingBanner() + laneBanner() + dockLine + intro + seasonTableHtml() + `
@@ -537,7 +584,7 @@ function boardView() {
       <div class="panel-head"><h2>Add by hand</h2></div>
       <div class="grid2">
         <label>Cargo<input id="ad-cargo"></label>
-        <label>Destination<input id="ad-dest" placeholder="City, ST"></label>
+        <label>Destination<input id="ad-dest" placeholder="${PLACE_EG()}"></label>
         <label>Loaded ${esc(S.settings.distanceUnit)}<input id="ad-miles" type="number" min="1"></label>
         <label>Pay<input id="ad-pay" type="number" min="0"></label>
         <label class="span2">Delivery window<input id="ad-window" placeholder="as listed, e.g. Sat 5:48 am - Sat 12:28 pm CDT"></label>
@@ -575,7 +622,7 @@ function loadCard(v) {
       <div><div class="k">Cost</div><div class="money">${money(v.cost)}</div></div>
       <div><div class="k">Leaves</div><div class="money ${v.netAtGamePay >= 0 ? 'pos' : 'neg'}">${money(v.netAtGamePay)}</div></div>
       <div><div class="k">Per day</div><div class="money ${v.netPerDay >= 0 ? 'pos' : 'neg'}">${money(v.netPerDay)}</div></div>
-      <div><div class="k">Distance</div><div class="money">${Math.round(v.miles)} ${esc(S.settings.distanceUnit)}</div></div>
+      <div><div class="k">Distance</div><div class="money">${dist(v.miles)}</div></div>
       <div><div class="k">Days</div><div class="money">${v.days}</div></div>
       <div><div class="k">Slack</div><div class="money">${f.slackHours != null ? hhmm(f.slackHours) : '--'}</div></div>
     </div>
@@ -648,12 +695,12 @@ function previewHtml() {
   return `<div class="callout warn"><h4>Check what was read</h4>
       <p>Nothing is on the board yet. A misread figure would mislead every plan and every offer, so correct anything wrong and untick
         anything that is not a job.${preview.notes ? ` <b>Reader notes:</b> ${esc(preview.notes)}` : ''}</p></div>
-    <div class="tablewrap"><table class="grid"><thead><tr><th></th><th>Cargo</th><th>Destination</th><th>ST</th>
+    <div class="tablewrap"><table class="grid"><thead><tr><th></th><th>Cargo</th><th>Destination</th><th>${PLACE() === 'Country' ? 'CC' : 'ST'}</th>
       <th>Loaded ${esc(S.settings.distanceUnit)}</th><th>Pay</th><th>Delivery window, as listed</th><th></th></tr></thead>
       <tbody>${rows.map((l, i) => { const dup = onBoard(l); return `<tr>
         <td><input type="checkbox" id="pv-use-${i}" ${dup ? '' : 'checked'} style="margin:0"></td>
         <td>${cell(i, 'cargo', l.cargo, '130px')}</td><td>${cell(i, 'city', l.destCity, '120px')}</td><td>${cell(i, 'state', l.destState, '44px')}</td>
-        <td>${cell(i, 'miles', l.loadedMiles ? Math.round(l.loadedMiles) : '', '70px')}</td><td>${cell(i, 'pay', l.gameRevenue || '', '80px')}</td>
+        <td>${cell(i, 'miles', l.loadedMiles ? Math.round(distN(l.loadedMiles)) : '', '70px')}</td><td>${cell(i, 'pay', l.gameRevenue || '', '80px')}</td>
         <td>${cell(i, 'window', l.windowText, '190px')}</td>
         <td>${dup ? '<span class="badge mute">on the board</span>' : ''}</td></tr>`; }).join('')}</tbody></table></div>
     <div class="row-actions"><button class="btn go" id="pv-add">Add ticked jobs to the board</button>
@@ -692,12 +739,12 @@ function wireShots() {
     preview.loads.forEach((l, i) => {
       if (!$(`pv-use-${i}`).checked) return;
       const row = { ...l, atLocation: BOARD_STAGE === 'dock', cargo: v('cargo', i) || 'Freight', destCity: v('city', i), destState: v('state', i).toUpperCase(),
-        loadedMiles: Number(v('miles', i)) || 0, gameRevenue: Number(v('pay', i)) || 0, windowText: v('window', i) };
+        loadedMiles: toMi(Number(v('miles', i))) || 0, gameRevenue: Number(v('pay', i)) || 0, windowText: v('window', i) };
       // A row the planner cannot judge is held back rather than sent: a blank pay would read as free freight.
       if (!row.destCity || row.loadedMiles <= 0 || row.gameRevenue <= 0 || (!row.windowText && !(row.deadlineHours > 0))) skipped.push(row.cargo);
       else picked.push(row);
     });
-    if (!picked.length) { toast(skipped.length ? `Nothing added: ${skipped.join(', ')} still need a destination, miles, pay or a window.` : 'Nothing ticked.', 'bad'); return; }
+    if (!picked.length) { toast(skipped.length ? `Nothing added: ${skipped.join(', ')} still need a destination, a distance, pay or a window.` : 'Nothing ticked.', 'bad'); return; }
     try {
       const r = await api('/board/add-many', 'POST', picked);
       S = r.snapshot; shots = []; preview = null;
@@ -750,7 +797,7 @@ function wireBoard() {
     try {
       const r = await api('/board/add-many', 'POST', [{
         cargo: $('ad-cargo').value, destCity: dest[0] || '', destState: dest[1] || '',
-        loadedMiles: Number($('ad-miles').value), gameRevenue: Number($('ad-pay').value),
+        loadedMiles: toMi(Number($('ad-miles').value)), gameRevenue: Number($('ad-pay').value),
         windowText: $('ad-window').value, notes: 'Typed in', atLocation: BOARD_STAGE === 'dock',
       }]);
       S = r.snapshot;
@@ -796,7 +843,7 @@ function eventNote(kind) {
       return 'The clock going onto the dock. This and its End are the pair dock time and detention are measured from.';
     case 'EndLoad': case 'EndUnload':
       return 'The clock coming off the dock: how long they actually held you, and what this facility gets remembered for.';
-    case 'Fuel': return 'Gallons and price below, if you want them on the log.';
+    case 'Fuel': return 'The fuel and its price below, if you want them on the log.';
     case 'Break': return 'The required thirty. The end is filled in for you; change it if you sat longer.';
     case 'Rest': return 'A reset in the bunk. The end time is the one thing the app cannot work out for itself: a ten-hour reset and a '
       + 'night waiting for a shipper to open look identical from here.';
@@ -851,11 +898,11 @@ function fromHereView(f) {
 function timelineHtml(f) {
   if (!(f.timeline || []).length) return '';
   return `<div class="tablewrap"><table class="tl">
-    <thead><tr><th>Segment</th><th>From</th><th>To</th><th class="num">Time</th><th class="num">Miles</th>
+    <thead><tr><th>Segment</th><th>From</th><th>To</th><th class="num">Time</th><th class="num">${DU()}</th>
       <th class="num">Drive</th><th class="num">Shift</th><th class="num">Break</th><th class="num">Cycle</th></tr></thead>
     <tbody>${f.timeline.map((x) => `<tr class="${esc(x.kind || '')}">
       <td>${esc(x.label)}</td><td>${esc(gt(x.startGameTime))}</td><td>${esc(gt(x.endGameTime))}</td>
-      <td class="num">${hhmm(x.hours)}</td><td class="num">${x.miles ? num(x.miles) : ''}</td>
+      <td class="num">${hhmm(x.hours)}</td><td class="num">${x.miles ? num(distN(x.miles)) : ''}</td>
       <td class="num">${hhmm(x.driveRemainingAfter)}</td><td class="num">${hhmm(x.shiftRemainingAfter)}</td>
       <td class="num">${hhmm(x.breakRemainingAfter)}</td><td class="num">${hhmm(x.cycleRemainingAfter)}</td>
     </tr>`).join('')}</tbody></table></div>`;
@@ -918,7 +965,7 @@ function facilityHtml(t, k) {
       <label>Loading<input id="c-load" inputmode="numeric" placeholder="h:mm" value="${hin(t.loadingHours)}"></label>
       <label>Unloading<input id="c-unload" inputmode="numeric" placeholder="h:mm" value="${hin(t.unloadingHours)}"></label>
       <label>Detention<input id="c-det" inputmode="numeric" placeholder="h:mm" value="0:00"></label>
-      <label class="chk" title="ATS finishes the unload the moment you take a load from this location, so the clock has already moved.">
+      <label class="chk" title="${esc(GAME())} finishes the unload the moment you take a load from this location, so the clock has already moved.">
         <input id="c-unloadran" type="checkbox"> Unload already ran (took the next job off this facility's board)</label>
       <label>Clock when you were finished and away<input id="c-released" placeholder="6:30 PM, optional: beats a duration"></label>
     </div>
@@ -983,7 +1030,7 @@ function activeView() {
       to ${placeOf(l.receiver, l.destCity)}, ${esc(l.destState)}.</p></div>
     <dl class="kvlist">
       <dt>Lane</dt><dd>${esc(t.originCity)}, ${esc(t.originState)} → ${esc(t.destCity)}, ${esc(t.destState)}</dd>
-      <dt>Distance</dt><dd>${num(t.dispatchedMiles)} mi loaded${t.deadheadMiles ? ` + ${num(t.deadheadMiles)} to the shipper` : ''}</dd>
+      <dt>Distance</dt><dd>${dist(t.dispatchedMiles)} loaded${t.deadheadMiles ? ` + ${dist(t.deadheadMiles)} to the shipper` : ''}</dd>
       <dt>Pay</dt><dd><b>${money(k.rate)}</b> from ${esc(k.brokerName)}${k.quickPay ? ' on quick pay' : `, net ${k.daysToPay}`}
         <div class="sub">The game pays ${money(k.gamePay)} at delivery: the shipper's money, which goes to Broker holding.</div></dd>
       ${k.detentionPerHour ? `<dt>Detention</dt><dd>${money(k.detentionPerHour)}/h after ${hhmm(k.detentionAfterHours)} at either ${isDropHook(t) ? 'gate' : 'dock'}
@@ -1008,7 +1055,7 @@ function activeView() {
               <div class="sub">Aim for the slot. Past it you have ${num(S.rules.appointmentGraceHours, 1)} h of grace before it counts
                 against you, even with the window open.</div></dd>`
           : ''}
-      ${t.weightLbs ? `<dt>Weight</dt><dd>${num(t.weightLbs)} lb</dd>` : ''}
+      ${t.weightLbs ? `<dt>Weight</dt><dd>${wt(t.weightLbs)}</dd>` : ''}
       ${pk ? `<dt>Parking</dt><dd>${badge(pk.allowed ? 'ok' : 'warn', pk.headline)}<div class="sub">${esc(pk.detail)}</div></dd>` : ''}
       ${sh ? `<dt>Their hours</dt><dd>${badge('info', sh.headline)}<div class="sub">${esc(sh.detail)}</div></dd>` : ''}
       ${t.shipperArrivedGameTime ? `<dt>At the shipper</dt><dd>${badge(
@@ -1025,7 +1072,7 @@ function activeView() {
       <div class="callout ${f.verdict === 'Feasible' ? 'go' : 'warn'}">
         <p><b>${esc(f.verdict)}</b>: ${hhmm(f.slackHours)} slack against a ${hhmm(f.requiredBufferHours)} buffer.
           ${f.restsRequired} rest(s), ${f.breaksRequired} break(s), ${f.fuelStopsRequired} fuel stop(s), ${hhmm(f.driveHours)} driving
-          over ${num(f.totalMiles)} mi.</p>
+          over ${dist(f.totalMiles)}.</p>
         ${(f.warnings || []).length ? `<ul>${f.warnings.map((w) => `<li>${esc(w)}</li>`).join('')}</ul>` : ''}
       </div>
       ${f.dockAdvice ? `<p class="hint" style="margin:8px 0 0">${f.dockAdvice}</p>` : ''}
@@ -1050,9 +1097,9 @@ function activeView() {
         says whether you still make the window, and what it costs.</p>
       <div class="grid3">${dayTimeInput('ck-time', S.status.gameTime, 'Game day and time')}
         <label>City<input id="ck-city" value="${esc(S.status.city)}"></label>
-        <label>State<input id="ck-state" class="up" maxlength="2" value="${esc(S.status.state)}"></label></div>
-      <label style="max-width:20rem">Odometer now<input id="ck-odo" type="number" placeholder="last: ${S.status.odometer}">
-        <span class="hint">Optional. With it, the miles left come off the odometer; without it, from where you are on the map.</span></label>
+        <label>${PLACE()}<input id="ck-state" class="up" maxlength="2" value="${esc(S.status.state)}"></label></div>
+      <label style="max-width:20rem">Odometer now<input id="ck-odo" type="number" placeholder="last: ${num(distN(S.status.odometer))}">
+        <span class="hint">Optional. With it, the ${DUW()} left come off the odometer; without it, from where you are on the map.</span></label>
       ${clockFields('ck', S.hos)}
       <div class="row-actions"><button class="btn primary" id="ck-save">Save, and re-plan from here</button></div>
       <div class="dropzone" id="ck-drop" tabindex="0">Or paste or drop a GDC recap screenshot here${S.settings.hasApiKey ? '' : ' (needs an API key in Settings)'}</div>
@@ -1063,8 +1110,8 @@ function activeView() {
     <div class="panel-head"><h2>${isDropHook(t) ? 'Report after hooking' : 'Report after loading'}</h2>
       <span class="sub">The odometer here starts the loaded leg.</span></div>
     <div class="grid3">${dayTimeInput('ld-time', S.status.gameTime, 'Pulled out at')}
-      <label>Odometer now<input id="ld-odo" type="number" placeholder="last: ${S.status.odometer}"></label>
-      <label>Weight (lb)<input id="ld-wt" type="number" placeholder="optional"></label></div>
+      <label>Odometer now<input id="ld-odo" type="number" placeholder="last: ${num(distN(S.status.odometer))}"></label>
+      <label>Weight (${WU()})<input id="ld-wt" type="number" placeholder="optional"></label></div>
     <p class="hint">Type the odometer as it reads now: the road from here to the receiver is learned off it. Blank, and nothing is
       learned from this run.</p>
     <div class="row-actions"><button class="btn primary" id="ld-go">Loaded, pulling out</button></div>
@@ -1092,10 +1139,10 @@ function activeView() {
       <label>Detail <span class="sub">optional</span><input id="ev-detail" placeholder="only if there is something worth noting"></label>
       <fieldset><legend>If this is a fuel stop</legend>
         <div class="grid4">
-          <label>Gallons<input id="ev-gal" type="number" step="0.1" placeholder="0"></label>
-          <label>$/gal<input id="ev-price" type="number" step="0.001" placeholder="0.000"></label>
+          <label>Fuel (${VU()})<input id="ev-gal" type="number" step="0.1" placeholder="0"></label>
+          <label>${SYM()}/${VU()}<input id="ev-price" type="number" step="0.001" placeholder="0.000"></label>
           <label>City<input id="ev-city" placeholder="${esc(S.status.city)}"></label>
-          <label>State<input id="ev-state" class="up" maxlength="2" placeholder="${esc(S.status.state)}"></label>
+          <label>${PLACE()}<input id="ev-state" class="up" maxlength="2" placeholder="${esc(S.status.state)}"></label>
         </div>
         <p class="hint">On the log only: what fuel costs is the Companion App's to keep.</p>
       </fieldset>
@@ -1104,7 +1151,7 @@ function activeView() {
         `<div><span class="badge mute">${esc(e.kind)}</span> <span>${esc(gt(e.gameTime))}${e.endGameTime
           ? ` → ${esc(gt(e.endGameTime))} <b>(${hhmm(gapHours(e.gameTime, e.endGameTime))})</b>`
           : e.kind === 'Rest' ? ' <span class="badge warn">no end time</span>' : ''} ${e.detail && e.detail !== e.kind ? '· ' + esc(e.detail) : ''}${
-          e.gallons ? ` <b>${num(e.gallons, 1)} gal</b>` : ''}
+          e.gallons ? ` <b>${vol(e.gallons)}</b>` : ''}
           <button class="btn tiny ghost" data-fix="${esc(e.id)}" title="Correct or drop this entry">fix</button></span></div>`).join('')}</div>
         <p class="hint">Typed a stamp wrong? <b>fix</b> it here. One AM/PM slip otherwise teaches the planner a dock time that never happened.</p>` : ''}
     </div>
@@ -1143,7 +1190,7 @@ function activeView() {
              on, and the wait for their door is theirs. The clock moves to when they took you when you close out.</p></div>` : ''}
       <div class="grid2">
         ${dayTimeInput('c-time', arrivedFromLog(t) || S.status.gameTime, 'Arrived at the receiver (game)')}
-        <label>Ending odometer<input id="c-odo" type="number" placeholder="last: ${S.status.odometer}"></label>
+        <label>Ending odometer<input id="c-odo" type="number" placeholder="last: ${num(distN(S.status.odometer))}"></label>
         <label>Cargo damage %<input id="c-cargo" type="number" step="0.1" min="0" max="100" value="0"></label>
         <label>Fuel % now<input id="c-fuelpct" type="number" step="1" min="0" max="100" value="${S.status.fuelPct}"></label>
       </div>
@@ -1260,7 +1307,7 @@ function amendEventModal(evId) {
 /** The close-out, read off the form: the day and time, the odometer, and whatever else was given. */
 function closeOutBody() {
   const at = readWhen('c-time', 'Arrived');
-  const odo = Number($('c-odo').value);
+  const odo = toMi(Number($('c-odo').value));
   if (!(odo > 0)) throw new Error('The odometer as it reads now: the run is measured off it.');
   const clocks = readClockFields('c', false);
   const hoursIf = (id) => ($(id) ? hvn(id) : null);
@@ -1290,7 +1337,7 @@ function confirmCloseOut() {
     <p>Only once it is delivered in the game. This is what goes on the run:</p>
     <dl class="kvlist">
       <dt>Arrived</dt><dd>${esc(gt(b.arrived))}</dd>
-      <dt>Odometer</dt><dd>${num(b.odometer)}${startOdo ? ` <span class="sub">(${num(b.odometer - startOdo)} mi since you pulled out)</span>` : ''}</dd>
+      <dt>Odometer</dt><dd>${num(distN(b.odometer))}${startOdo ? ` <span class="sub">(${dist(b.odometer - startOdo)} since you pulled out)</span>` : ''}</dd>
       <dt>Clocks</dt><dd>${b.drive != null ? `drive ${hhmm(b.drive)} · shift ${hhmm(b.shift)} · break ${hhmm(b.break)} · cycle ${hhmm(b.cycle)}`
         : '<span class="badge warn">not given</span> <span class="sub">the ones on file get marked as needing a re-read</span>'}</dd>
       ${b.cargoDamagePct >= 1 ? `<dt>Cargo damage</dt><dd>${num(b.cargoDamagePct, 1)}% <span class="sub">a claim on your record</span></dd>` : ''}
@@ -1338,7 +1385,7 @@ function wireActive() {
       const at = readWhen('ck-time');
       const clocks = readClockFields('ck', true);
       await api('/status', 'POST', { locationCity: $('ck-city').value, locationState: $('ck-state').value, day: at.day, time: at.time,
-        odometer: Number($('ck-odo').value) || null });
+        odometer: toMi(Number($('ck-odo').value)) || null });
       S = await api('/hos', 'POST', clocks);
       toast('Clocks and position saved.'); render();
     } catch (e) { toast(e.message, 'bad'); }
@@ -1348,7 +1395,7 @@ function wireActive() {
   if (ld) ld.onclick = () => {
     try {
       const at = readWhen('ld-time', 'Pulled out');
-      post('/run/loaded', { day: at.day, time: at.time, odometer: Number($('ld-odo').value) || null, weightLbs: Number($('ld-wt').value) || null },
+      post('/run/loaded', { day: at.day, time: at.time, odometer: toMi(Number($('ld-odo').value)) || null, weightLbs: toLb(Number($('ld-wt').value)) || null },
         (r) => { if (r.said) toast(r.said); });
     } catch (e) { toast(e.message, 'bad'); }
   };
@@ -1390,7 +1437,7 @@ function wireActive() {
         kind: kind.value, day: at.day, time: at.time,
         endDay: end && end.iso !== at.iso ? end.day : null, endTime: end && end.iso !== at.iso ? end.time : null,
         detail: $('ev-detail').value, city: $('ev-city').value, state: $('ev-state').value,
-        gallons: Number($('ev-gal').value) || null, pricePerGal: Number($('ev-price').value) || null,
+        gallons: toGal(Number($('ev-gal').value)) || null, pricePerGal: toPerGal(Number($('ev-price').value)) || null,
       }, () => toast(`${kind.options[kind.selectedIndex].text} logged.`));
     } catch (e) { toast(e.message, 'bad'); }
   };
@@ -1544,9 +1591,9 @@ function phoneView() {
       <div><div class="k">Pick up</div><div class="money">${esc(c.lane.pickupCity)}, ${esc(c.lane.pickupState)}</div></div>
       <div><div class="k">From</div><div class="money">${esc(gt(c.lane.pickupFromGameTime))}</div></div>
       <div><div class="k">Into</div><div class="money">${esc(c.lane.homeFor ? 'Home: ' + c.lane.homeCity : c.lane.destRegion)}</div></div>
-      <div><div class="k">Distance</div><div class="money">${c.lane.minMiles}-${c.lane.maxMiles} mi</div></div>
+      <div><div class="k">Distance</div><div class="money">${num(distN(c.lane.minMiles))}-${dist(c.lane.maxMiles)}</div></div>
       <div><div class="k">At your cost</div><div class="money">${money(c.offer - S.settings.costPerMile * (c.lane.minMiles + c.lane.maxMiles) / 2)}</div></div>
-    </div><p class="hint">A lane: the offer is for the middle of the band, booked as a rate per mile. The game supplies the job at the pickup.</p>` : ''}
+    </div><p class="hint">A lane: the offer is for the middle of the band, booked as a rate per ${DU1()}. The game supplies the job at the pickup.</p>` : ''}
     ${c.load && !c.lane && open ? `<div class="figs">
       <div><div class="k">Offer</div><div class="money">${money(c.offer)}</div></div>
       <div><div class="k">The load</div><div class="money">${esc(c.load.cargo)} to ${esc(c.load.destCity)}, ${esc(c.load.destState)}</div></div>
@@ -1642,7 +1689,7 @@ function wireBrokers() {
 let CHECK_ASKED = 0;   // the week whose Monday check has popped up this session
 
 const signed = (n) => `<span class="money ${n >= 0 ? 'pos' : 'neg'}">${money(n)}</span>`;
-const perMi = (n) => (n == null ? '--' : `${money(n)}/mi`);
+const perMi = perDist;
 
 function financeView() {
   const f = S.finance;
@@ -1658,9 +1705,9 @@ function financeView() {
     <div class="panel"><div class="panel-head"><h2>This week</h2><span class="sub">${esc(w.label || '')}${w.current ? ', so far' : ''}</span>
         <span class="spacer"></span><button class="btn tiny" id="fh-fuel">Log fuel</button></div>
       <div class="figs">
-        ${tile('Net this week', w.net != null ? signed(w.net) : '--', `${w.loads || 0} load(s), ${num(w.miles || 0)} mi`)}
-        ${tile('Earned per mile', perMi(w.earnedPerMile), 'all miles, loaded and empty')}
-        ${tile('Cost per mile, measured', perMi(f.measuredPerMile), f.measuredPerMile == null ? `after 300 mi tracked (${num(f.measuredMiles)} so far)` : 'fuel and other spending, last 4 weeks')}
+        ${tile('Net this week', w.net != null ? signed(w.net) : '--', `${w.loads || 0} load(s), ${dist(w.miles || 0)}`)}
+        ${tile(`Earned per ${DU1()}`, perMi(w.earnedPerMile), `all ${DUW()}, loaded and empty`)}
+        ${tile(`Cost per ${DU1()}, measured`, perMi(f.measuredPerMile), f.measuredPerMile == null ? `after ${dist(300)} tracked (${num(distN(f.measuredMiles))} so far)` : 'fuel and other spending, last 4 weeks')}
         ${tile('Cost factor', perMi(f.factor.now), 'what loads are ranked on')}
         ${tile('Cash', bank == null ? '--' : money(bank), `game bank; ${money(owed)} still owed to you`)}
       </div>
@@ -1686,9 +1733,9 @@ function weeksHtml(weeks) {
   return `<div class="panel"><div class="panel-head"><h2>Week by week</h2><span class="sub">Game weeks, Monday to Sunday</span></div>
     <div style="display:flex;gap:6px;align-items:flex-end;height:80px;margin:0 0 10px">${bars}</div>
     <div class="tablewrap"><table class="grid"><thead><tr>
-      <th>Week</th><th>Loads</th><th>Miles</th><th>Empty</th><th>Earned</th><th>Fees</th><th>Fuel</th><th>Other spending</th><th>Net</th><th>Net/mi</th>
+      <th>Week</th><th>Loads</th><th>${DU()}</th><th>Empty</th><th>Earned</th><th>Fees</th><th>Fuel</th><th>Other spending</th><th>Net</th><th>Net/${DU()}</th>
     </tr></thead><tbody>${shown.map((w) => `<tr>
-      <td>${esc(w.label)}${w.current ? ' <span class="badge info">now</span>' : ''}</td><td>${w.loads}</td><td>${num(w.miles)}</td><td>${w.emptyPct}%</td>
+      <td>${esc(w.label)}${w.current ? ' <span class="badge info">now</span>' : ''}</td><td>${w.loads}</td><td>${num(distN(w.miles))}</td><td>${w.emptyPct}%</td>
       <td>${money(w.earned)}</td><td>${money(w.fees)}</td><td>${money(w.fuel)}</td><td>${money(w.other)}</td>
       <td>${signed(w.net)}</td><td>${perMi(w.netPerMile)}</td></tr>`).join('')}</tbody></table></div>
     <p class="hint">Earned: the booked rates, detention and TONUs. Fees: quick pay and factoring. Other spending: what the game bank
@@ -1697,30 +1744,30 @@ function weeksHtml(weeks) {
 
 function fuelHtml(fu) {
   const r = fu.recent, a = fu.all;
-  const fig = (x) => `${x.fills} fill(s), ${num(x.gallons)} gal${x.avgPrice != null ? `, ${money(x.avgPrice)}/gal` : ''}`;
+  const fig = (x) => `${x.fills} fill(s), ${vol(x.gallons, 0)}${x.avgPrice != null ? `, ${fuelPrice(x.avgPrice)}` : ''}`;
   return `<div class="panel"><div class="panel-head"><h2>Fuel</h2><span class="spacer"></span><button class="btn tiny" id="fh-fuel2">Log fuel</button></div>
     <div class="figs">
       <div><div class="k">Last 4 weeks</div><div class="money">${money(r.spent)}</div><div class="hint">${fig(r)}</div></div>
-      <div><div class="k">Real MPG</div><div class="money">${r.mpg ?? a.mpg ?? '--'}</div><div class="hint">${r.mpg != null || a.mpg != null ? 'miles between fills over the fuel put in' : 'two fills with the odometer to work it out'}</div></div>
-      <div><div class="k">Fuel per mile</div><div class="money">${perMi(r.perMile ?? a.perMile)}</div></div>
+      <div><div class="k">Real economy</div><div class="money">${econ(r.mpg ?? a.mpg)}</div><div class="hint">${r.mpg != null || a.mpg != null ? 'distance between fills over the fuel put in' : 'two fills with the odometer to work it out'}</div></div>
+      <div><div class="k">Fuel per ${DU1()}</div><div class="money">${perMi(r.perMile ?? a.perMile)}</div></div>
       <div><div class="k">All time</div><div class="money">${money(a.spent)}</div><div class="hint">${fig(a)}</div></div>
     </div>
-    ${fu.log.length ? `<div class="tablewrap"><table class="grid"><thead><tr><th>When</th><th>Where</th><th>Gallons</th><th>Price</th><th>Total</th><th>Odometer</th><th>Load</th></tr></thead>
-      <tbody>${fu.log.map((x) => `<tr><td>${esc(gt(x.gameTime))}</td><td>${esc(x.city)}, ${esc(x.state)}</td><td>${num(x.gallons)}</td>
-        <td>${money(x.pricePerGal)}</td><td>${money(x.total)}</td><td>${x.odometer ? num(x.odometer) : ''}</td><td>${esc(x.tripNumber || '')}</td></tr>`).join('')}</tbody></table></div>`
-      : '<p class="hint">No fills logged yet. Log every fill, on a load or not: with the odometer, it gives your real MPG.</p>'}</div>`;
+    ${fu.log.length ? `<div class="tablewrap"><table class="grid"><thead><tr><th>When</th><th>Where</th><th>${VU()}</th><th>Price</th><th>Total</th><th>Odometer</th><th>Load</th></tr></thead>
+      <tbody>${fu.log.map((x) => `<tr><td>${esc(gt(x.gameTime))}</td><td>${esc(x.city)}, ${esc(x.state)}</td><td>${num(volN(x.gallons), 1)}</td>
+        <td>${fuelPrice(x.pricePerGal)}</td><td>${money(x.total)}</td><td>${x.odometer ? num(distN(x.odometer)) : ''}</td><td>${esc(x.tripNumber || '')}</td></tr>`).join('')}</tbody></table></div>`
+      : '<p class="hint">No fills logged yet. Log every fill, on a load or not: with the odometer, it gives your real economy.</p>'}</div>`;
 }
 
 function loadsHtml(loads) {
   if (!loads.length) return '';
   return `<div class="panel"><div class="panel-head"><h2>Per load</h2><span class="sub">The last ${loads.length}, at today's cost factor</span></div>
     <div class="tablewrap"><table class="grid"><thead><tr>
-      <th>Load</th><th>Broker</th><th>Game pay</th><th>Rate</th><th>Their cut</th><th>Rate/mi</th><th>Miles</th><th>Est. cost</th><th>Fees</th><th>Left you</th>
+      <th>Load</th><th>Broker</th><th>Game pay</th><th>Rate</th><th>Their cut</th><th>Rate/${DU()}</th><th>${DU()}</th><th>Est. cost</th><th>Fees</th><th>Left you</th>
     </tr></thead><tbody>${loads.map((l) => `<tr>
       <td><b>${esc(l.number)}</b><div class="hint">${esc(l.cargo)} to ${esc(l.to)}</div></td><td>${esc(l.brokerName)}</td>
       <td>${money(l.gamePay)}</td><td>${money(l.rate)}${l.detention ? `<div class="hint">+${money(l.detention)} detention</div>` : ''}</td>
       <td>${l.brokerCutPct}%</td><td>${money(l.ratePerMile)}</td>
-      <td>${num(l.miles)}${l.emptyMiles ? `<div class="hint">${num(l.emptyMiles)} empty</div>` : ''}</td>
+      <td>${num(distN(l.miles))}${l.emptyMiles ? `<div class="hint">${num(distN(l.emptyMiles))} empty</div>` : ''}</td>
       <td>${money(l.estCost)}</td><td>${money(l.fees)}</td><td>${signed(l.left)}</td></tr>`).join('')}</tbody></table></div></div>`;
 }
 
@@ -1734,7 +1781,7 @@ function brokersMoneyHtml(b) {
       <div><div class="k">Overdue</div><div class="money ${a.overdue ? 'neg' : ''}">${money(a.overdue)}</div></div>
       <div><div class="k">In collections</div><div class="money">${money(a.collections)}</div></div>
     </div>
-    ${b.brokers.length ? `<div class="tablewrap"><table class="grid"><thead><tr><th>Broker</th><th>Credit</th><th>Loads</th><th>Avg rate/mi</th><th>Avg days to pay</th><th>Owed now</th></tr></thead>
+    ${b.brokers.length ? `<div class="tablewrap"><table class="grid"><thead><tr><th>Broker</th><th>Credit</th><th>Loads</th><th>Avg rate/${DU()}</th><th>Avg days to pay</th><th>Owed now</th></tr></thead>
       <tbody>${b.brokers.map((x) => `<tr><td>${esc(x.name)}</td><td>${esc(x.credit)}</td><td>${x.loads}</td><td>${money(x.avgRatePerMile)}</td>
         <td>${x.avgDaysToPay ?? '--'}</td><td>${money(x.owed)}</td></tr>`).join('')}</tbody></table></div>` : ''}</div>`;
 }
@@ -1746,13 +1793,13 @@ function factorHtml(f) {
   return `<div class="panel"><div class="panel-head"><h2>The cost factor</h2><span class="sub">Now ${perMi(f.factor.now)}, worked out again after every Monday check</span></div>
     <h3 class="sect">Your monthly bills</h3>
     <p class="hint">What the Companion App pays out of Nexora each month, which the game bank never sees. Copy them in; each Monday they
-      are spread over the miles you actually drove, so a busy month costs less per mile.${held}</p>
+      are spread over the ${DUW()} you actually drove, so a busy month costs less per ${DU1()}.${held}</p>
     <div class="grid4">${box('truckPayment', 'Truck payment')}${box('insurance', 'Insurance')}${box('maintenance', 'Maintenance')}${box('other', 'Other (living, phone...)')}</div>
     <div class="row-actions"><button class="btn primary" id="bl-save">Save bills</button>
       <span class="hint">${money(f.factor.billsTotal)} a month</span></div>
     ${f.factor.history.length ? `<h3 class="sect">Each Monday</h3><div class="tablewrap"><table class="grid"><thead><tr>
-        <th>Checked</th><th>Miles</th><th>Fuel + other</th><th>Bills</th><th>Factor</th></tr></thead>
-      <tbody>${f.factor.history.map((h) => `<tr><td>${esc(gt(h.gameTime))}</td><td>${num(h.miles)} in ${h.days} d</td>
+        <th>Checked</th><th>${DU()}</th><th>Fuel + other</th><th>Bills</th><th>Factor</th></tr></thead>
+      <tbody>${f.factor.history.map((h) => `<tr><td>${esc(gt(h.gameTime))}</td><td>${num(distN(h.miles))} in ${h.days} d</td>
         <td>${h.measured ? perMi(h.measured) : '--'}</td><td>${h.fixed ? perMi(h.fixed) : '--'}</td>
         <td>${money(h.was)} → <b>${money(h.total)}</b>${h.changed ? '' : '<div class="hint">left as it was</div>'}</td></tr>`).join('')}</tbody></table></div>` : ''}
     ${f.checks.length ? `<h3 class="sect">Game bank checks</h3><div class="tablewrap"><table class="grid"><thead><tr>
@@ -1784,21 +1831,21 @@ function fuelModal() {
       ${dayTimeInput('fu', S.status.gameTime, 'When')}
       <label>City<input id="fu-city" value="${esc(S.status.city)}"></label>
       <label>State<input id="fu-state" class="up" maxlength="2" value="${esc(S.status.state)}"></label>
-      <label>Gallons<input id="fu-gal" type="number" min="0" step="0.1"></label>
-      <label>Price per gallon<input id="fu-price" type="number" min="0" step="0.001" placeholder="or the total"></label>
+      <label>Fuel (${VU()})<input id="fu-gal" type="number" min="0" step="0.1"></label>
+      <label>Price per ${VU()}<input id="fu-price" type="number" min="0" step="0.001" placeholder="or the total"></label>
       <label>Total paid<input id="fu-total" type="number" min="0" step="0.01" placeholder="or the price"></label>
-      <label>Odometer<input id="fu-odo" type="number" min="0" placeholder="${num(S.status.odometer)}"></label>
+      <label>Odometer<input id="fu-odo" type="number" min="0" placeholder="${num(distN(S.status.odometer))}"></label>
       <label>Fuel % after<input id="fu-pct" type="number" min="0" max="100" placeholder="100"></label>
     </div>
     <p class="hint">${S.trip ? `On ${esc(S.trip.number)}: it goes on the trip log as well, counted once.` : 'Not on a load: it still counts, against the week.'}
-      The odometer gives your real MPG.</p>
+      The odometer gives your real economy.</p>
     <div class="row-actions"><button class="btn primary" id="fu-save">Log it</button><button class="btn ghost" data-close>Cancel</button></div>`);
   $('fu-save').onclick = async () => {
     try {
       const at = readWhen('fu', 'When you filled up');
       const n = (id) => ($(id).value === '' ? null : Number($(id).value));
       S = await api('/fuel', 'POST', { day: at.day, time: at.time, city: $('fu-city').value, state: $('fu-state').value,
-        gallons: n('fu-gal'), pricePerGal: n('fu-price'), total: n('fu-total'), odometer: n('fu-odo'), fuelPct: n('fu-pct') });
+        gallons: toGal(n('fu-gal')), pricePerGal: toPerGal(n('fu-price')), total: n('fu-total'), odometer: toMi(n('fu-odo')), fuelPct: n('fu-pct') });
       closeModal(); toast('Fill logged.'); render();
     } catch (e) { toast(e.message, 'bad'); }
   };
@@ -1866,7 +1913,7 @@ function moneyView() {
   <div class="panel"><div class="panel-head"><h2>Transfers to make</h2>
       <span class="sub">In the GDC Companion App. This app never moves money: it says what, which way and when.</span></div>
     ${pending.some((t) => t.needsGameClosed) ? `<p class="hint">Moves out of the game bank need the game closed: the Companion App
-      cannot reach it while ATS runs. Mark each one when it is done.</p>` : ''}
+      cannot reach it while ${esc(GAME())} runs. Mark each one when it is done.</p>` : ''}
     ${pending.length ? pending.map((t) => `<div class="loadcard">
         <div class="loadcard-head"><b>${money(t.amount)}</b>&nbsp;${esc(t.from)} → ${esc(t.to)}
           ${t.needsGameClosed ? '<span class="badge warn">game closed</span>' : ''}<span class="spacer"></span>
@@ -2018,11 +2065,11 @@ function headHomeHtml() {
       your promise or a date at home, or below ${h.callBelow}, brokers start looking for loads that get you home.</p>`}
     ${S.booking ? `<p class="hint">Deliver ${esc(S.booking.number)} first, or hand it back from Active Load.</p>`
       : r ? `<h3 class="sect">Or run home empty</h3>
-      <p>About <b>${num(r.miles)} mi</b>: home <b>${esc(gt(r.arrival))}</b>${r.restsRequired ? `, with ${r.restsRequired} rest(s) on the way` : ''},
-        on your clocks as they stand. No pay, and the miles are yours.</p>
+      <p>About <b>${dist(r.miles)}</b>: home <b>${esc(gt(r.arrival))}</b>${r.restsRequired ? `, with ${r.restsRequired} rest(s) on the way` : ''},
+        on your clocks as they stand. No pay, and the ${DUW()} are yours.</p>
       <p class="hint">Drive it in the game, then say you are home: the days at home count from then.</p>
       <div class="grid3">${dayTimeInput('hh-time', S.status.gameTime, 'Got home at')}
-        <label>Odometer<input id="hh-odo" type="number" placeholder="last: ${S.status.odometer}"></label>
+        <label>Odometer<input id="hh-odo" type="number" placeholder="last: ${num(distN(S.status.odometer))}"></label>
         <div class="row-actions" style="align-self:end"><button class="btn go" id="hh-go">I'm home</button></div></div>` : ''}
   </div>`;
 }
@@ -2038,7 +2085,7 @@ function wireHome() {
     try {
       const at = readWhen('hh-time', 'Got home');
       S = await api('/status', 'POST', { locationCity: S.profile.homeCity, locationState: S.profile.homeState, day: at.day, time: at.time,
-        odometer: Number($('hh-odo').value) || null });
+        odometer: toMi(Number($('hh-odo').value)) || null });
       toast(`Home in ${S.profile.homeCity}.`); render();
     } catch (e) { toast(e.message, 'bad'); }
   };
@@ -2071,14 +2118,14 @@ function whereHtml() {
       <button class="btn tiny ${h.confirmed === false ? 'primary' : ''}" id="wh-toggle">${WHERE_OPEN ? 'Close' : 'Update'}</button></div>
     <p style="margin:0"><b>${esc(st.city)}, ${esc(st.state)}</b> · ${dowForDay(dayOf(st.gameTime))}, ${esc(st.monthDay)} · ${fmtTod(timeOf(st.gameTime))}
       &nbsp;·&nbsp; drive ${hhmm(h.drive)} · shift ${hhmm(h.shift)} · break ${hhmm(h.brk)} · cycle ${hhmm(h.cycle)}
-      &nbsp;·&nbsp; odometer ${num(st.odometer)} · fuel ${num(st.fuelPct)}%</p>
+      &nbsp;·&nbsp; odometer ${num(distN(st.odometer))} · fuel ${num(st.fuelPct)}%</p>
     ${fresh ? `<p class="hint" style="margin:4px 0 0">${fresh}</p>` : ''}
     <div id="wh-form" class="${WHERE_OPEN ? '' : 'hidden'}" style="margin-top:10px">
       <div class="grid3">
         <label>City<input id="tr-city" value="${esc(st.city)}"></label>
         <label>State<input id="tr-state" class="up" maxlength="2" value="${esc(st.state)}"></label>
         ${dayTimeInput('tr-time', st.gameTime, 'Game day and time')}
-        <label>Odometer<input id="tr-odo" type="number" value="${st.odometer}"></label>
+        <label>Odometer<input id="tr-odo" type="number" value="${Math.round(distN(st.odometer))}"></label>
         <label>Fuel %<input id="tr-fuel" type="number" min="0" max="100" value="${st.fuelPct}"></label>
       </div>
       <h3 class="sect">Hours of service</h3>
@@ -2104,7 +2151,7 @@ function wireWhere() {
       const clocks = readClockFields('hs', true);
       await api('/status', 'POST', {
         locationCity: $('tr-city').value, locationState: $('tr-state').value, day: at.day, time: at.time,
-        odometer: Number($('tr-odo').value), fuelPct: Number($('tr-fuel').value),
+        odometer: toMi(Number($('tr-odo').value)), fuelPct: Number($('tr-fuel').value),
       });
       S = await api('/hos', 'POST', { ...clocks, recap: parseRecap($('hs-recap').value) });
       WHERE_OPEN = false;
@@ -2118,7 +2165,7 @@ function wireWhere() {
 function trailerHtml() {
   return `<div class="panel"><div class="panel-head"><h2>Your truck and trailer</h2>
       <span class="sub">${S.trailer?.powerOnly ? 'Power-only: the shipper\'s trailer, off the Freight Market' : `Your own ${esc(S.trailer?.type || '')}: the Cargo Market`}</span></div>
-      ${S.truck ? `<p>${esc(S.truck.year)} ${esc(S.truck.make)} ${esc(S.truck.model)}, ${S.truck.avgMpg} mpg.</p>` : ''}
+      ${S.truck ? `<p>${esc(S.truck.year)} ${esc(S.truck.make)} ${esc(S.truck.model)}, ${econ(S.truck.avgMpg)}.</p>` : ''}
       <p class="hint">Bought a trailer in the game? Put it here. It goes behind the truck: the Cargo Market opens, dock times follow it,
         and specialist brokers for its trade will talk to you.</p>
       <div class="grid4">
@@ -2216,7 +2263,7 @@ function wireCompanyNames() {
 function settingsView() {
   const k = S.profile.skills, lim = S.settings.longDistanceLimits;
   return `<div class="panel"><div class="panel-head"><h2>Costs</h2></div>
-      <label>All-in cost per ${esc(S.settings.distanceUnit)}<input id="se-cpm" type="number" step="0.01" value="${S.settings.costPerMile}">
+      <label>All-in cost per ${esc(S.settings.distanceUnit)}<input id="se-cpm" type="number" step="0.01" value="${perDistN(S.settings.costPerMile).toFixed(2)}">
         <span class="hint">Fuel, tolls, the truck note, insurance, maintenance and living on the road. Typed in until
           the GDC Companion App link supplies it.</span></label>
       <div class="row-actions"><button class="btn primary" id="se-cpm-save">Save</button></div></div>
@@ -2255,7 +2302,7 @@ function wireSettings() {
   const save = async (body, msg) => {
     try { S = await api('/settings', 'POST', body); toast(msg); render(); } catch (e) { toast(e.message, 'bad'); }
   };
-  $('se-cpm-save').onclick = () => save({ costPerMile: Number($('se-cpm').value) }, 'Cost saved.');
+  $('se-cpm-save').onclick = () => save({ costPerMile: toPerMile(Number($('se-cpm').value)) }, 'Cost saved.');
   $('sk-save').onclick = () => save({ skills: {
     longDistance: Number($('sk-ld').value), highValue: Number($('sk-hv').value),
     fragile: Number($('sk-fr').value), justInTime: Number($('sk-jit').value),
@@ -2313,7 +2360,7 @@ async function openCareers() {
   modal(`<div class="panel-head"><h2>Careers</h2><span class="sub">${list.length} on file</span></div>
     <div class="careerlist">${list.map(row).join('')}</div>
     <p class="hint">Switching saves the career you are on first and loads the other straight away. A new career keeps your
-      API key, cost per mile, long-distance limits and company names — they describe your game, not the career.</p>
+      API key, running cost, long-distance limits and company names — they describe your game, not the career.</p>
     <div class="row-actions"><button class="btn" data-cr="new">Start another career</button>
       <div style="flex:1"></div><button class="btn ghost" data-cr="close">Close</button></div>`);
 

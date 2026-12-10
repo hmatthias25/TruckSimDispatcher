@@ -708,8 +708,8 @@ public static class Calls
             b.Standing = Math.Min(100, b.Standing + 2);
             Learn(b);
             OoStore.Log(c, "broker", $"{lane.Number} booked with {b.Name}: pick up in {lane.PickupCity}, {lane.PickupState} from " +
-                                     $"{GameClock.Pretty(lane.PickupFromGameTime)}, into the {lane.DestRegion}, {lane.MinMiles:N0}-{lane.MaxMiles:N0} mi, " +
-                                     $"{Units.Money(lane.RatePerMile)}/mi.", lane.Number);
+                                     $"{GameClock.Pretty(lane.PickupFromGameTime)}, into the {lane.DestRegion}, {Units.Dist(lane.MinMiles):N0}-{Units.Distance(lane.MaxMiles)}, " +
+                                     $"{Units.PerDistance(lane.RatePerMile)}.", lane.Number);
             return Say(c, call, b, new BrokerReply("booked", line));
         }
         var load = call.Load!;

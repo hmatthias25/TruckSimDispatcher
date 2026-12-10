@@ -112,7 +112,7 @@ public static class Odometer
         var miles = now - was;
         var most = Slack + MaxMph * Math.Max(0, hours);
         return miles <= most ? null
-            : $"The odometer reads {now:N0}: {miles:N0} mi since it read {was:N0}, in {Hhmm.Of(Math.Max(0, hours))} of game time. " +
+            : $"The odometer reads {Units.Dist(now):N0}: {Units.Distance(miles)} since it read {Units.Dist(was):N0}, in {Hhmm.Of(Math.Max(0, hours))} of game time. " +
               "A digit typed wrong? Check it against the game (or the game time, if that is behind).";
     }
 
@@ -123,7 +123,7 @@ public static class Odometer
         if (end + 1 < start) return $"The odometer reads {end:N0}, lower than the {start:N0} it read when {number} started. Check it against the game.";
         var miles = end - start;
         return miles <= MostForRun(listed) ? null
-            : $"The odometer reads {end:N0}: {miles:N0} mi since {number} started at {start:N0}, on a {listed:N0} mi run. " +
+            : $"The odometer reads {Units.Dist(end):N0}: {Units.Distance(miles)} since {number} started at {Units.Dist(start):N0}, on a {Units.Distance(listed)} run. " +
               "A digit typed wrong? Check it against the game.";
     }
 
@@ -145,8 +145,8 @@ public static class Odometer
             var was = t.EndOdometer;
             t.EndOdometer = (t.StartOdometer > 0 ? t.StartOdometer : start) + t.DispatchedMiles;
             if (t.ActualMiles <= 0 || t.ActualMiles > MostForRun(t.DispatchedMiles)) t.ActualMiles = t.DispatchedMiles;
-            OoStore.Log(c, "run", $"{t.Number}: the odometer at the close-out read {was:N0}, {miles:N0} mi on a {t.DispatchedMiles:N0} mi run. " +
-                                  $"Set to {t.EndOdometer:N0}, the run's own miles, so the books are not thrown by it.", t.Number);
+            OoStore.Log(c, "run", $"{t.Number}: the odometer at the close-out read {Units.Dist(was):N0}, {Units.Distance(miles)} on a {Units.Distance(t.DispatchedMiles)} run. " +
+                                  $"Set to {Units.Dist(t.EndOdometer):N0}, the run's own {Units.DistWord}, so the books are not thrown by it.", t.Number);
             changed = true;
         }
         var kept = new List<OdoReading>();
@@ -222,7 +222,7 @@ public static class Finance
     /// <summary>A fill, logged as it happens. On a run it goes on the trip log as well (see Run.Event), counted once here.</summary>
     public static FuelBuy LogFuel(OoCareer c, FuelBuy f)
     {
-        if (f.Gallons <= 0 && f.Total <= 0) throw new InvalidOperationException("The gallons, and the price per gallon or the total.");
+        if (f.Gallons <= 0 && f.Total <= 0) throw new InvalidOperationException($"The {(Units.Current.Metric ? "litres" : "gallons")}, and the price per {(Units.Current.Metric ? "litre" : "gallon")} or the total.");
         if (f.Total <= 0) f.Total = Math.Round((decimal)f.Gallons * f.PricePerGal, 2);
         if (f.PricePerGal <= 0 && f.Gallons > 0) f.PricePerGal = Math.Round(f.Total / (decimal)f.Gallons, 3);
         if (string.IsNullOrWhiteSpace(f.GameTime)) f.GameTime = c.Game.Status.GameTime;
@@ -230,7 +230,7 @@ public static class Finance
         c.Finance.Fuel.Add(f);
         // Paid out of the game bank: the estimate follows, so the Monday check does not count it twice.
         if (c.GameBank.Estimate is { } bank) c.GameBank.Estimate = bank - f.Total;
-        OoStore.Log(c, "money", $"Fuel: {f.Gallons:0.#} gal at {Units.Money(f.PricePerGal)} in {f.City}, {f.State}, {Units.Money(f.Total)}.", f.TripNumber);
+        OoStore.Log(c, "money", $"Fuel: {Units.Vol(f.Gallons):0.#} {Units.VolUnit} at {Units.FuelPrice(f.PricePerGal)} in {f.City}, {f.State}, {Units.Money(f.Total)}.", f.TripNumber);
         return f;
     }
 
@@ -408,7 +408,7 @@ public static class Finance
         var step = new FactorStep { Week = week, GameTime = c.Game.Status.GameTime, Was = was, Total = was, Miles = Math.Round(miles), Days = Math.Round(days, 1) };
         if (miles < MinMiles)
         {
-            step.Note = $"Cost factor left at {Units.Money(was)}/mi: only {miles:N0} mi driven since {GameClock.Pretty(GameClock.Format(from))}, too few to go on.";
+            step.Note = $"Cost factor left at {Units.PerDistance(was)}: only {Units.Distance(miles)} driven since {GameClock.Pretty(GameClock.Format(from))}, too few to go on.";
             c.Finance.Factor.Add(step);
             return step;
         }
@@ -421,9 +421,9 @@ public static class Finance
         step.Total = Math.Max(0.25m, Math.Round(step.Measured + step.Fixed, 3));
         step.Changed = step.Total != was;
         c.Settings.CostPerMile = step.Total;
-        step.Note = $"Cost factor {Units.Money(was)} → {Units.Money(step.Total)}/mi: fuel and other spending {Units.Money(step.Measured)}/mi over {miles:N0} mi, " +
-                    (bills > 0 ? $"plus {Units.Money(step.Fixed)}/mi of your {Units.Money(bills)} a month in bills."
-                               : $"plus {Units.Money(step.Fixed)}/mi held for your bills (enter them on Financial health to have it worked out).");
+        step.Note = $"Cost factor {Units.PerDist(was, "0.00")} → {Units.PerDistance(step.Total)}: fuel and other spending {Units.PerDistance(step.Measured)} over {Units.Distance(miles)}, " +
+                    (bills > 0 ? $"plus {Units.PerDistance(step.Fixed)} of your {Units.Money(bills)} a month in bills."
+                               : $"plus {Units.PerDistance(step.Fixed)} held for your bills (enter them on Financial health to have it worked out).");
         c.Finance.Factor.Add(step);
         return step;
     }

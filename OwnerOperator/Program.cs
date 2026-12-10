@@ -207,7 +207,7 @@ app.MapPost("/api/settings", (SettingsRequest r) => Results.Ok(store.Mutate(c =>
 {
     if (r.CostPerMile is { } cpm)
     {
-        if (cpm <= 0 || cpm > 20) throw new InvalidOperationException("A cost per mile between $0 and $20.");
+        if (cpm <= 0 || cpm > 20) throw new InvalidOperationException($"A cost per {Units.DistSingular} between {Units.Money0(0m)} and {Units.PerDist(20m, "0.00")}.");
         c.Settings.CostPerMile = Math.Round(cpm, 3);
     }
     if (r.LongDistanceLimits is { Count: 7 } limits)
@@ -740,6 +740,10 @@ static object Snapshot(OoCareer c)
         careerName = OoStore.LabelFor(c),
         careerCount = OoStore.Running?.CareerCount ?? 1,
         game = s.Game,
+        gameName = GameProfile.For(s).ShortName,
+        // The units the page shows and reads in. Every figure in this snapshot and every one the API takes is stored US
+        // (miles, gallons, pounds, money per mile); the page converts both ways, as the company-driver app's does.
+        units = Units.View(s),
         profile = c.Profile,
         settings = new
         {
