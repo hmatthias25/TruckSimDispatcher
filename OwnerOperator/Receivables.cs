@@ -13,6 +13,23 @@ public static class Receivables
     public static decimal FactorFeePct(string credit) => credit switch { "A" => 2.5m, "B" => 3.5m, "C" => 6m, _ => 0m };
 
     /// <summary>
+    /// The fee for this invoice: the credit's, and a point more for every full 30 days its terms run past 30, because
+    /// the factor waits that long for the money. Net 60 costs a point more, net 90 two. ATS's terms stop at 45, so
+    /// nothing changes there. Decided with the project owner on 2026-12-10.
+    /// </summary>
+    public static decimal FactorFeePct(Invoice inv)
+    {
+        var pct = FactorFeePct(inv.Credit);
+        if (pct <= 0) return 0;
+        return pct + Math.Max(0, (TermDays(inv) - 30) / 30);
+    }
+
+    /// <summary>The days between issuing the invoice and its due date: its terms.</summary>
+    public static int TermDays(Invoice inv) =>
+        GameClock.TryParse(inv.IssuedGameTime) is { } from && GameClock.TryParse(inv.DueGameTime) is { } due
+            ? (int)Math.Round((due - from).TotalDays) : 30;
+
+    /// <summary>
     /// What a broker with poor credit gives up of their margin to get a truck at all: the risk is paid for. A C broker
     /// keeps four points less, a D nine. Asked for from play: "so what would be the reason to even go to a D broker?"
     /// </summary>
@@ -211,7 +228,7 @@ public static class Receivables
         var inv = Find(c, id);
         if (inv.Status is not ("Open" or "Overdue")) throw new InvalidOperationException("Only an unpaid invoice can be factored.");
         if (inv.QuickPayFee > 0) throw new InvalidOperationException($"{inv.Number} is on quick pay: it comes in days already.");
-        var pct = FactorFeePct(inv.Credit);
+        var pct = FactorFeePct(inv);
         if (pct <= 0) throw new InvalidOperationException($"No factor will buy an invoice on {inv.BrokerName}: their credit is too poor.");
         var fee = Math.Round(inv.Amount * pct / 100m, 2);
         inv.FactorFee = fee;

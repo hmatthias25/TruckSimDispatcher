@@ -185,7 +185,7 @@ public static class BrokerBook
                 Regions = new() { region },
                 TargetMargin = target + wobble,
                 MinMargin = min + wobble,
-                DaysToPay = days,
+                DaysToPay = eu ? Forwarders.DaysToPay(region, tier, days == 45) : days,
                 QuickPayFeePct = 2 + rng.Next(4),
                 Credit = credit,
                 RequiresLoads = loads,
@@ -241,7 +241,7 @@ public static class BrokerBook
                 Regions = firmRegions,
                 TargetMargin = 0.04m,
                 MinMargin = 0m,
-                DaysToPay = 15,
+                DaysToPay = eu ? Forwarders.ShipperDaysToPay : 15,
                 QuickPayFeePct = 1,
                 Credit = "A",
                 RequiresLoads = 60,
@@ -283,7 +283,7 @@ public static class BrokerBook
     {
         var r = Record(c);
         var missing = new List<string>();
-        if (r.DaysWithAuthority < b.RequiresDays) missing.Add($"{b.RequiresDays} days with your authority (you have {r.DaysWithAuthority})");
+        if (r.DaysWithAuthority < b.RequiresDays) missing.Add($"{b.RequiresDays} days with your {Words.Authority} (you have {r.DaysWithAuthority})");
         if (r.Loads < b.RequiresLoads) missing.Add($"{b.RequiresLoads} loads (you have {r.Loads})");
         if (r.Loads > 0 && r.OnTimePct < b.RequiresOnTimePct) missing.Add($"{b.RequiresOnTimePct:0}% on time (you are at {r.OnTimePct:0}%)");
         if (b.Standing <= -50) missing.Add("a better standing with them");
@@ -293,7 +293,7 @@ public static class BrokerBook
 
     public static string Requirement(Broker b) =>
         (b.RequiresLoads == 0 && b.RequiresDays == 0
-            ? "Takes new authorities"
+            ? $"Takes {Words.NewAuthorities}"
             : $"Wants {b.RequiresDays} days, {b.RequiresLoads} loads, {b.RequiresOnTimePct:0}% on time")
         + (b.Specialty == Specialties.General ? "" : $"; a {string.Join(" or ", Specialties.Trailers(b.Specialty)).ToLowerInvariant()}" +
            (Specialties.Adr(b.Specialty) is { } adr ? $" and ADR for {adr.ToLowerInvariant()}" : ""));

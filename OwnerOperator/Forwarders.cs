@@ -107,6 +107,38 @@ public static class Forwarders
         return $"{baseName} {n}";
     }
 
+    /// <summary>
+    /// How long a European forwarder takes to pay, in game days, as the trade does: 30 to 60 days in the north and west,
+    /// 45 to 60 in the east, 60 to 90 in the south. Starters are slowest, premium forwarders fastest; a starter's
+    /// <paramref name="slower"/> is the same draw that picks net 30 or 45 for a US starter. Decided with the project owner on
+    /// 2026-12-10: real terms, in game days, as ATS's are.
+    /// </summary>
+    public static int DaysToPay(string region, string tier, bool slower = false)
+    {
+        var (starter, slowStarter, established, premium) = Band(region) switch
+        {
+            "south" => (75, 90, 75, 60),
+            "east" => (60, 60, 60, 45),
+            _ => (45, 60, 45, 30),
+        };
+        return tier switch
+        {
+            BrokerTiers.Starter => slower ? slowStarter : starter,
+            BrokerTiers.Established => established,
+            _ => premium,
+        };
+    }
+
+    /// <summary>The companies that hire directly pay on 30 days wherever they are: big firms, the trade's best payers.</summary>
+    public const int ShipperDaysToPay = 30;
+
+    private static string Band(string region) => region switch
+    {
+        "Iberia" or "Italy & Balkans" or "South-east" or "Middle East" => "south",
+        "Eastern" or "Baltic" => "east",
+        _ => "north",
+    };
+
     /// <summary>Somebody from the forwarder's own country to answer the phone, not already on another desk if it can be helped.</summary>
     public static string NewRep(Random rng, string country, HashSet<string> taken)
     {
@@ -140,6 +172,7 @@ public static class Words
     public static string Authority => Eu ? "licence" : "authority";
     /// <summary>A carrier just starting out, as a broker says it.</summary>
     public static string NewAuthority => Eu ? "a new operator" : "a new authority";
+    public static string NewAuthorities => Eu ? "new operators" : "new authorities";
     /// <summary>How a broker's payment arrives.</summary>
     public static string Payment => Eu ? "transfer" : "check";
 }

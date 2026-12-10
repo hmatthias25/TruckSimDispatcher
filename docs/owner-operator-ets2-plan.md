@@ -158,6 +158,36 @@ A Timocom/Trans.eu-style board where forwarders post jobs and carriers bid.
 - The original plan's open question 3 (how long net 30 is in game time) applies here at twice the size. Settle the scaling before tuning these figures.
 - **Authority wording.** Money and the UI talk about MC and DOT numbers (11 places). For ETS2 these become the EU **Community licence**.
 
+*Built 2026-12-10.* Decided with the project owner first:
+- **Real terms, counted in game days, as in ATS.** Net 90 means 90 game days. Factoring and quick pay are the way out of a long wait.
+- **Factoring by term.**
+
+As built:
+- **Terms** (`Forwarders.DaysToPay`), by region band and tier:
+
+  | Band | Starter | Established | Premium |
+  |---|---|---|---|
+  | North and west (British Isles, Benelux & France, Central, Nordic) | 45 or 60 | 45 | 30 |
+  | East (Eastern, Baltic) | 60 | 60 | 45 |
+  | South (Iberia, Italy & Balkans, South-east) | 75 or 90 | 75 | 60 |
+
+  - The starter's slow-or-fast draw is the same draw that gives a US starter net 30 or 45.
+  - The companies that hire directly pay on 30 days everywhere.
+  - Forwarders who open mid-career get their region's starter terms.
+- **Factoring** (`Receivables.FactorFeePct(Invoice)`): the credit's fee plus one point for every full 30 days the invoice's terms run past 30. Net 60 costs one point more and net 90 two, so an A-credit net-90 invoice costs 4.5%.
+  - ATS terms stop at 45 days, so ATS fees are unchanged.
+  - The snapshot sends `factorFees` for each unpaid invoice, and the Factor button shows the percentage before you press it.
+  - In ETS2 the credit table explains the European terms and the extra cost.
+- **Licence wording:**
+  - There were no MC or DOT numbers in the code after all.
+  - The record reads "days with your licence", and the directory "Takes new operators" (`Words.Authority` and `Words.NewAuthorities`).
+  - The Brokers tab's guide and record line say the same in ETS2.
+  - The setup screen's heading ("Your truck, your authority") is left alone, because it shows before a game is chosen.
+- **Tests:** `oo-ets2-terms` (15 checks) covers:
+  - the south's and the north's terms by tier, and shippers on 30 days;
+  - licence wording;
+  - factoring the same load at net 30, 60 and 90: 2.5%, 3.5% and 4.5%, matching what the page showed.
+
 ### 6. Seasons (medium, data)
 
 `Seasons` is built from US freight patterns. ETS2 needs its own table on the same five kinds of freight (retail, produce, grain, building, fuel), over the ETS2 regions. First guesses, to be tuned by playing:
@@ -236,4 +266,4 @@ A Timocom/Trans.eu-style board where forwarders post jobs and carriers bid.
 4. **Factoring long invoices**: one fee by credit, as now, or more for longer terms?
 5. **Tolls in the profit ranking**: leave them to the Monday bank check, or estimate them per country per km?
 6. **The subscription figure**: €180 a month is a guess between the two real services. Check what they charge and how the game's pay compares.
-7. **Net 30 in game time** (the original plan's question 3) has to be settled before the European terms are tuned, because 90 game days is a very long wait.
+7. **Net 30 in game time**: settled 2026-12-10 for ETS2. Terms are real and counted in game days, as in ATS, and long terms cost more to factor (step 4).

@@ -457,7 +457,7 @@ function firstLoadWalkthrough() {
         take a screenshot of the board. With no trailer of your own it is the Freight Market, not the Cargo Market.`)}
       ${li(2, '<b>Paste every page of it below</b> (Ctrl+V for each), press <b>Make them a board</b>, check what was read, and add it.')}
       ${li(3, `<b>Call a starter ${BR()}</b> on the <a href="#" class="lnk" data-goto="brokers">${BRSC()}</a> tab. The ${BR()} reads the board
-        and makes the offer: which job, and at what rate. New authorities get the leftovers.`)}
+        and makes the offer: which job, and at what rate. New ${EU() ? 'operators' : 'authorities'} get the leftovers.`)}
       ${li(4, `<b>Negotiate, take it, or try another ${BR()}.</b> The ranked board below is your own view of what is really on offer.`)}
       ${li(5, '<b>Take that job in the game</b>, at the rate you booked.')}
     </ol></div>`;
@@ -1468,7 +1468,7 @@ function brokersView() {
   const isNew = (b) => b.openedGameTime && dayOf(S.status.gameTime) - dayOf(b.openedGameTime) <= 28;
   return phoneView() + marketNewsView() + `<div class="panel">
     <div class="panel-head"><h2>${BRC()} directory</h2>
-      <span class="sub">Your record: ${r.loads} load(s), ${r.onTimePct}% on time, ${r.daysWithAuthority} day(s) with your authority</span>
+      <span class="sub">Your record: ${r.loads} load(s), ${r.onTimePct}% on time, ${r.daysWithAuthority} day(s) with your ${EU() ? 'licence' : 'authority'}</span>
       <span class="spacer"></span>
       <select id="br-filter">
         <option value="here" ${brokerFilter === 'here' ? 'selected' : ''}>Work ${esc(S.status.state)}'s region</option>
@@ -1513,6 +1513,8 @@ function creditRiskView() {
     </tbody></table></div>
     <p class="hint">The figures are for a starter ${BR()} keeping 28%. When a ${BR()} goes bankrupt, what they owe you is frozen: claim a settlement
       on the Money tab and, in two to four weeks, you get back five to twenty ${EU() ? 'per cent of it' : 'cents on the dollar'}. A factored invoice is the factor's loss, not yours.
+      ${EU() ? `Terms run longer in Europe: 30 to 60 days in the north and west, 45 to 60 in the east, 60 to 90 in the south. A factor charges a
+      point more for every 30 days past net 30, so a net-90 invoice costs two points more to sell.` : ''}
       A broker who closes its doors still pays what it owes. Grades move: every Friday some brokers go up a grade and some go down.</p>
   </details>`;
 }
@@ -1950,7 +1952,8 @@ function moneyView() {
             title="Paid in two days, less the ${BR()}'s fee. The ${BR()} still has to pay it: their credit decides when it really comes.">Quick pay (${
             (S.directory || []).find((b) => b.id === i.brokerId)?.quickPayFeePct ?? '?'}%)</button>` : ''}
           ${['Open', 'Overdue'].includes(i.status) && !i.quickPayFee ? `<button class="btn tiny" data-inv="factor" data-id="${esc(i.id)}"
-            title="Sold for cash now, less a bigger fee; the factor takes the risk of the ${BR()} not paying.">Factor</button>` : ''}
+            title="Sold for cash now, less a bigger fee; the factor takes the risk of the ${BR()} not paying. Longer terms cost more: a point for every 30 days past net 30.">Factor${
+            S.factorFees && S.factorFees[i.id] ? ` (${S.factorFees[i.id]}%)` : ''}</button>` : ''}
           ${i.status === 'Overdue' ? `<button class="btn tiny" data-inv="chase" data-id="${esc(i.id)}">Chase</button>` : ''}
           ${['Overdue', 'Collections'].includes(i.status) ? `<button class="btn tiny danger" data-inv="writeoff" data-id="${esc(i.id)}">Write off</button>` : ''}
           ${i.detentionStatus === 'Disputed' ? `<button class="btn tiny" data-inv="argue" data-id="${esc(i.id)}">Argue detention</button>` : ''}

@@ -156,7 +156,7 @@ public static class BrokerMarket
             news.Add(new MarketNews
             {
                 Kind = "New", BrokerId = nb.Id, BrokerName = nb.Name, Region = region, To = nb.Credit,
-                Said = $"{nb.Name} opened in {nb.City}, {nb.State}. New, so {nb.Credit} credit while they get established: they take new authorities.",
+                Said = $"{nb.Name} opened in {nb.City}, {nb.State}. New, so {nb.Credit} credit while they get established: they take {Words.NewAuthorities}.",
             });
         }
 
@@ -272,7 +272,7 @@ public static class BrokerMarket
             Regions = new() { region },
             TargetMargin = 0.28m + wobble,
             MinMargin = 0.18m + wobble,
-            DaysToPay = rng.Next(2) == 0 ? 30 : 45,
+            DaysToPay = Seasons.IsEts2 ? Forwarders.DaysToPay(region, BrokerTiers.Starter, rng.Next(2) == 1) : rng.Next(2) == 0 ? 30 : 45,
             QuickPayFeePct = 2 + rng.Next(4),
             Credit = credit,
             OpenedGameTime = when,

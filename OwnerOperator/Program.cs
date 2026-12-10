@@ -846,6 +846,8 @@ static object Snapshot(OoCareer c)
         bookings = c.Bookings.AsEnumerable().Reverse().Take(20),
         aiPhone = PhoneAi.Available(c),
         invoices = c.Invoices.AsEnumerable().Reverse().Take(30),
+        // What a factor would charge for each unpaid invoice: the credit's fee, more on long terms.
+        factorFees = c.Invoices.Where(i => i.Status is "Open" or "Overdue").ToDictionary(i => i.Id, i => Receivables.FactorFeePct(i)),
         transfers = c.Transfers.Where(t => t.Status == "Pending").Concat(c.Transfers.Where(t => t.Status == "Done").Reverse().Take(15)),
         notYoursInGameBank = Ledger.NotYoursInGameBank(c),
         gameBank = Ledger.GameBankView(c),
