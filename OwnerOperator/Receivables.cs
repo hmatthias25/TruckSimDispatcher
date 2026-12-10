@@ -64,7 +64,7 @@ public static class Receivables
         if (inv.Status != "Open") throw new InvalidOperationException("Quick pay is for an unpaid invoice that is not yet overdue.");
         if (inv.QuickPayFee > 0) throw new InvalidOperationException($"{inv.Number} is on quick pay already.");
         if (inv.GamePay <= 0) throw new InvalidOperationException("Quick pay is for a load's invoice.");
-        var b = c.Brokers.FirstOrDefault(x => x.Id == inv.BrokerId) ?? throw new InvalidOperationException("No such broker.");
+        var b = c.Brokers.FirstOrDefault(x => x.Id == inv.BrokerId) ?? throw new InvalidOperationException($"No such {Words.Broker}.");
         var fee = Math.Round(inv.Amount * b.QuickPayFeePct / 100m, 2);
         inv.QuickPayFee = fee;
         inv.Amount -= fee;
@@ -193,7 +193,7 @@ public static class Receivables
                     ? share < 1
                         ? $" The other {Units.Money(inv.GamePay - fromHolding)} of {inv.BookingNumber}'s pay stays in Broker holding: " +
                           (inv.Collected ? "collections kept the rest." : "the rest was lost when they went under.")
-                        : $" The other {Units.Money(inv.GamePay - fromHolding)} of {inv.BookingNumber}'s pay is the broker's share: leave it in Broker holding."
+                        : $" The other {Units.Money(inv.GamePay - fromHolding)} of {inv.BookingNumber}'s pay is the {Words.Broker}'s share: leave it in Broker holding."
                     : ""),
                 inv.Number, false);
         }
@@ -251,7 +251,7 @@ public static class Receivables
             var pays = GameClock.TryParse(inv.PaysGameTime) ?? now;
             var sooner = pays.AddDays(-3) > now.AddDays(1) ? pays.AddDays(-3) : now.AddDays(1);
             inv.PaysGameTime = GameClock.Format(sooner);
-            said = $"{inv.BrokerName}: \"The check's going out, you'll have it by {GameClock.Pretty(inv.PaysGameTime)}.\"";
+            said = $"{inv.BrokerName}: \"The {Words.Payment}'s going out, you'll have it by {GameClock.Pretty(inv.PaysGameTime)}.\"";
         }
         else if (inv.Chases == 1)
             said = $"{inv.BrokerName}: \"Let me look into it and get back to you.\" They won't. Chase again to send it to collections.";
@@ -303,11 +303,11 @@ public static class Receivables
         var pay = Math.Min(amount, available);
         if (pay <= 0)
         {
-            OoStore.Log(c, "money", $"{what} There is nothing of the brokers' share in Broker holding to pay it from yet, so it is lost.", reference);
+            OoStore.Log(c, "money", $"{what} There is nothing of the {Words.Brokers}' share in Broker holding to pay it from yet, so it is lost.", reference);
             return;
         }
         Ledger.Raise(c, "Extra", Accounts.Holding, Accounts.Yours, pay,
-            $"{what} Move {Units.Money(pay)} out of the brokers' share in Broker holding into your account." +
+            $"{what} Move {Units.Money(pay)} out of the {Words.Brokers}' share in Broker holding into your account." +
             (pay < amount ? $" The share only covers {Units.Money(pay)} of the {Units.Money(amount)}; the rest is lost." : ""),
             reference, false);
     }

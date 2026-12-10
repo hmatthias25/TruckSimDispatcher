@@ -150,6 +150,10 @@ public static class BrokerBook
         // One of each name: two "Beth"s on the same desk list reads as a mistake.
         var reps = Reps.OrderBy(_ => rng.Next()).ToList();
         var list = new List<Broker>();
+        // ETS2: forwarders named in their own country's words, with a rep from there. ATS keeps its lists and its order.
+        var eu = Seasons.IsEts2;
+        string NameAt(string country) => eu ? Forwarders.NewName(rng, country, list.Select(b => b.Name).ToHashSet()) : names[list.Count % names.Count];
+        string RepAt(string country) => eu ? Forwarders.NewRep(rng, country, list.Select(b => b.Rep).ToHashSet()) : reps[list.Count % reps.Count];
 
         Broker Make(string region, string tier)
         {
@@ -159,6 +163,8 @@ public static class BrokerBook
                 : null;
             at ??= inRegion.Count > 0 ? inRegion[rng.Next(inRegion.Count)] : cities[rng.Next(cities.Count)];
             var personality = Personalities.All[rng.Next(Personalities.All.Length)];
+            var name = NameAt(at.State);
+            var rep = RepAt(at.State);
             var (target, min, days, credit, loads, age, onTime) = tier switch
             {
                 // Starter brokers are where the bad payers are: one in six may not pay at all.
@@ -170,8 +176,8 @@ public static class BrokerBook
             var b = new Broker
             {
                 Id = $"B{list.Count + 1:00}",
-                Name = names[list.Count % names.Count],
-                Rep = reps[list.Count % reps.Count],
+                Name = name,
+                Rep = rep,
                 Tier = tier,
                 Personality = personality.Id,
                 City = at.City,
@@ -219,12 +225,13 @@ public static class BrokerBook
             if (firm == null) continue;
             var firmRegions = firm.States.Select(Carriers.RegionOf).Where(r => r.Length > 0 && r != "Other").Distinct().ToList();
             var hq = cities.FirstOrDefault(m => firm.States.Contains(m.State)) ?? cities[0];
+            var rep = RepAt(hq.State);
             list.Add(new Broker
             {
                 Id = $"B{list.Count + 1:00}",
                 Name = firm.Name,
                 BaseName = firm.Name,
-                Rep = reps[list.Count % reps.Count],
+                Rep = rep,
                 Tier = BrokerTiers.Premium,
                 Kind = "Shipper",
                 Specialty = trade,

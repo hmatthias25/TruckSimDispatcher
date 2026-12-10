@@ -36,11 +36,11 @@ public static class PhoneAi
     """)!;
 
     private const string ParsePromptTemplate = """
-    You read what a truck driver says to a freight broker on the phone, and report it as structured data. You do not
+    You read what a truck driver says to a freight {broker} on the phone, and report it as structured data. You do not
     reply to the driver and you do not negotiate; another part of the program decides everything.
 
     kind:
-    - accept: they take the load at the broker's current offer ("deal", "I'll take it", "book it").
+    - accept: they take the load at the {broker}'s current offer ("deal", "I'll take it", "book it").
     - counter: they name a price they want. Put the figure in amount, digits only, no symbol ("2150"). A price given
       as "two and a half" or "2.5k" means 2500.
     - better: they ask for a different or better load, without saying where it should go.
@@ -55,7 +55,7 @@ public static class PhoneAi
     - deadMarket: the destination is a poor place to find the next load.
     - tight: the delivery window or schedule is tight.
     - record: their record, on-time history or reliability.
-    - walk: they threaten to hang up, walk away or call another broker.
+    - walk: they threaten to hang up, walk away or call another {broker}.
 
     where is "" unless kind is where. amount is "" unless kind is counter. term is set whenever they ask for quick pay or detention, with a price or
     without: "I want 350 and quick pay" is kind counter, amount "350", term "quickpay". term is "" otherwise.
@@ -68,7 +68,7 @@ public static class PhoneAi
     /// </summary>
     private static string ParsePrompt() => GameProfile.Current.Id == GameProfile.Ets2.Id ? Ets2Parse.Value : AtsParse.Value;
 
-    private static readonly Lazy<string> AtsParse = new(() => ParsePromptTemplate.Replace("{where}", """
+    private static readonly Lazy<string> AtsParse = new(() => ParsePromptTemplate.Replace("{broker}", "broker").Replace("{where}", """
     Set where: "out" when they want to leave the state they are in ("a load
       out of California" while in California, "anything that gets me out of here"); a state's two-letter code when they
       name a state to go to ("anything to Nevada" is "NV"); or one of these regions when they name one: Northwest, West,
@@ -76,7 +76,7 @@ public static class PhoneAi
       state that load picks up in: "out of Nevada" is "out".
     """.Trim()));
 
-    private static readonly Lazy<string> Ets2Parse = new(() => ParsePromptTemplate.Replace("{where}", $"""
+    private static readonly Lazy<string> Ets2Parse = new(() => ParsePromptTemplate.Replace("{broker}", "forwarder").Replace("{where}", $"""
     Set where: "out" when they want to leave the country they are in ("a load
       out of France" while in France, "anything that gets me out of here"); a country's two-letter code when they
       name a country to go to ("anything to Italy" is "IT", the United Kingdom is "UK"); or one of these regions when
@@ -98,7 +98,7 @@ public static class PhoneAi
                 MaxTokens = 400,
                 OutputConfig = new OutputConfig { Format = new JsonOutputFormat { Schema = MoveSchema } },
                 System = new List<TextBlockParam> { new() { Text = ParsePrompt(), CacheControl = new CacheControlEphemeral() } },
-                Messages = [new() { Role = Role.User, Content = $"The broker's current offer is {offer}.\n\nThe driver says:\n<said>\n{said}\n</said>" }],
+                Messages = [new() { Role = Role.User, Content = $"The {Words.Broker}'s current offer is {offer}.\n\nThe driver says:\n<said>\n{said}\n</said>" }],
             }, cancellationToken: ct);
             var text = string.Join("", response.Content.Select(b => b.Value).OfType<TextBlock>().Select(x => x.Text));
             using var doc = JsonDocument.Parse(text);
@@ -168,8 +168,8 @@ public static class PhoneAi
             var client = new AnthropicClient { ApiKey = c.Game.Settings.AnthropicApiKey.Trim() };
             var history = string.Join("\n", call.Turns.TakeLast(6).Select(t => $"{(t.Who == "broker" ? b.Rep : "Driver")}: {t.Text}"));
             var prompt = $"""
-            You are {b.Rep} at {b.Name}, a {b.Tier.ToLowerInvariant()} freight broker in {b.City}, {b.State}, on the phone with an
-            owner-operator truck driver. Your manner: {p.Voice}
+            You are {b.Rep} at {b.Name}, a {b.Tier.ToLowerInvariant()} freight {Words.Broker} in {b.City}, {b.State}, on the phone with an
+            owner-operator truck driver.{(Seasons.IsEts2 ? " You work in European road freight: say forwarder, transport order and kilometres, and use no American trucking slang." : "")} Your manner: {p.Voice}
 
             Say the line below in your own voice, as one short spoken reply: one to three sentences, no stage directions, no
             quotation marks. Keep its meaning exactly. Keep every money figure exactly as written, and do not add any

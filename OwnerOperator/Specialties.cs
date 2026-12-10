@@ -101,13 +101,24 @@ public static class Specialties
         return need.Count == 0 ? null : string.Join(" and ", need);
     }
 
-    /// <summary>The companies that hire directly, with the trade each belongs to.</summary>
-    public static readonly (string Name, string Specialty)[] Shippers =
+    /// <summary>The companies that hire directly, with the trade each belongs to: the career's game's own.</summary>
+    public static (string Name, string Specialty)[] Shippers => Seasons.IsEts2 ? Ets2Shippers : AtsShippers;
+
+    private static readonly (string Name, string Specialty)[] AtsShippers =
     {
         ("Wallbert", General), ("Shop Town", General),
         ("Plaster & Sons", Construction), ("Taylor Construction Group", Construction),
         ("Sunshine Crops", Agriculture), ("Farmer's Barn", Agriculture),
         ("Vortex", Fuel), ("Gallon Oil", Fuel),
+    };
+
+    /// <summary>ETS2's: the firms with depots in the most countries, two to a trade, as in ATS.</summary>
+    private static readonly (string Name, string Specialty)[] Ets2Shippers =
+    {
+        ("IKA Bohag", General), ("SellPlan", General),
+        ("Sanbuilders", Construction), ("Trameri", Construction),
+        ("EuroAcres", Agriculture), ("Low Field Family Plant Farm", Agriculture),
+        ("NS Oil", Fuel), ("CNP", Fuel),
     };
 
     /// <summary>A listing that is this company's own freight, the way a dedicated account reads one.</summary>

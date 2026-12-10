@@ -75,7 +75,7 @@ public static class Templates
 
     /// <summary>Asked for a load going somewhere, and nothing they have goes there.</summary>
     public static string NothingGoing(Broker b, Personality p, string words, decimal offer) => Pick(p,
-        ("Corporate", $"We have no freight available {words} for your authority at this time. The offer stands at {M(offer)}."),
+        ("Corporate", $"We have no freight available {words} for your {Words.Authority} at this time. The offer stands at {M(offer)}."),
         ("Friend", $"Sorry, nothing on my board going {words}. The one I had is still there at {M(offer)}."),
         ("", $"Nothing going {words}. {M(offer)} on the one I gave you."));
 
@@ -90,9 +90,9 @@ public static class Templates
 
     public static string NoBetter(Broker b, Personality p, decimal offer) => Pick(p,
         ("Grinder", $"That's what I've got. {M(offer)}, take it or leave it."),
-        ("Corporate", $"That is the load available for your authority at this time. {M(offer)}."),
+        ("Corporate", $"That is the load available for your {Words.Authority} at this time. {M(offer)}."),
         ("Hustler", $"Nothing better, friend, trust me. {M(offer)}."),
-        ("OldHand", $"New authority gets what's left. That's how it works. {M(offer)}."),
+        ("OldHand", $"{Cap(Words.NewAuthority)} gets what's left. That's how it works. {M(offer)}."),
         ("", $"That's all I have for you. {M(offer)}."));
 
     public static string Moved(Broker b, Personality p, decimal ask, decimal offer, bool argued) => Pick(p,
@@ -114,17 +114,17 @@ public static class Templates
         ("", $"{M(offer)}. There's nothing more in this one."));
 
     public static string Met(Broker b, Personality p, decimal ask) => Pick(p,
-        ("Grinder", $"...Fine. {M(ask)}. Sending the rate con."),
-        ("Friend", $"Done. {M(ask)}. Rate con's on its way."),
+        ("Grinder", $"...Fine. {M(ask)}. Sending the {Words.RateCon}."),
+        ("Friend", $"Done. {M(ask)}. {Cap(Words.RateCon)}'s on its way."),
         ("Hustler", $"You drive a hard bargain. {M(ask)}, done."),
         ("OldHand", $"{M(ask)}. Done. Drive safe."),
         ("Rookie", $"Oh, okay, {M(ask)}! I'll send it over. I think that's right."),
         ("", $"{M(ask)}. Done."));
 
     public static string Done(Broker b, Personality p, decimal rate) => Pick(p,
-        ("Corporate", $"Confirmed at {M(rate)}. The rate confirmation will follow by email."),
-        ("Friend", $"Great, {M(rate)} it is. Rate con's on its way. Holler if anything comes up."),
-        ("", $"{M(rate)}. Sending the rate con."));
+        ("Corporate", $"Confirmed at {M(rate)}. The {Words.RateConfirmation} will follow by email."),
+        ("Friend", $"Great, {M(rate)} it is. {Cap(Words.RateCon)}'s on its way. Holler if anything comes up."),
+        ("", $"{M(rate)}. Sending the {Words.RateCon}."));
 
     public static string NoRate(Broker b, Personality p, decimal offer) =>
         $"I'm not able to adjust the rate, it stays at {M(offer)}. I could look at quick pay, or detention terms.";
@@ -134,7 +134,7 @@ public static class Templates
         $"Quick pay you pick when you send the paperwork in: {b.QuickPayFeePct:0.#}% off, paid in two days.";
 
     /// <summary>Detention, asked about on the call: it is on every rate con.</summary>
-    public static string DetentionStandard(decimal perHour) => $"Detention's on every rate con: {M(perHour)} an hour after two free.";
+    public static string DetentionStandard(decimal perHour) => $"Detention's on every {Words.RateCon}: {M(perHour)} an hour after two free.";
 
     public static string Stands(decimal offer) => $"{M(offer)} stands.";
 
@@ -167,15 +167,15 @@ public static class Templates
 
     public static string NotYet(Broker b, Personality p, string missing) => Hello(b) + " " + Pick(p,
         ("Corporate", $"Our carrier requirements are not met yet: {missing}. Please contact us again then."),
-        ("Friend", $"I'd like to, but I can't put a new authority on our freight yet. Call me when you've got {missing}."),
+        ("Friend", $"I'd like to, but I can't put {Words.NewAuthority} on our freight yet. Call me when you've got {missing}."),
         ("", $"Call me when you've got some history. I need {missing}."));
 
     /// <summary>A broker above the starters giving today's freight to a carrier with more history. See BrokerMarket.RefusalPct.</summary>
     public static string Refused(Broker b, Personality p) => Hello(b) + " " + Pick(p,
-        ("Corporate", "We have allocated today's freight to carriers with a longer record with us. Please try another broker."),
+        ("Corporate", $"We have allocated today's freight to carriers with a longer record with us. Please try another {Words.Broker}."),
         ("Friend", "Ah, I'm sorry. I gave out my loads to more experienced drivers today. Try one of the others, and call me again."),
         ("OldHand", "Sorry, I gave today's loads to drivers I've known for years. Try somebody else."),
-        ("", "Sorry, I gave out my loads to more experienced drivers. Try another broker."));
+        ("", $"Sorry, I gave out my loads to more experienced drivers. Try another {Words.Broker}."));
 
     public static string NoBoard(Broker b) => Hello(b) + " Send me what's on the board where you are and I'll see what I can do.";
 
@@ -208,7 +208,7 @@ public static class Templates
         "accept" => "I'll take it.",
         "decline" => "I'll pass.",
         "better" => "Anything better?",
-        "where" => m.Where.Equals("out", StringComparison.OrdinalIgnoreCase) ? "Anything that gets me out of this state?"
+        "where" => m.Where.Equals("out", StringComparison.OrdinalIgnoreCase) ? $"Anything that gets me out of this {Words.State}?"
                    : $"Anything going to {(m.Where.Length == 2 ? m.Where.ToUpperInvariant() : "the " + m.Where)}?",
         "toolate" => "I can't get there in time.",
         "terms" => m.Term == "quickpay" ? "Can you do quick pay?" : "What about detention?",

@@ -167,8 +167,8 @@ public static class BrokerMarket
         var report = new MarketReport { Day = day, GameTime = when, News = known };
         c.Market.Reports.Add(report);
         OoStore.Log(c, "broker", known.Count == 0
-            ? $"Friday Day {day}: nothing changed among the brokers you know."
-            : $"Friday Day {day}, the brokers' week: " + string.Join(" ", known.Select(n => n.Said)));
+            ? $"Friday Day {day}: nothing changed among the {Words.Brokers} you know."
+            : $"Friday Day {day}, the {Words.Brokers}' week: " + string.Join(" ", known.Select(n => n.Said)));
         return report;
     }
 
@@ -238,7 +238,7 @@ public static class BrokerMarket
         foreach (var lane in c.Lanes.Where(l => l.BrokerId == b.Id && l.Status == "Booked"))
         {
             lane.Status = "Cancelled";
-            OoStore.Log(c, "broker", $"{lane.Number} is off: {b.Name} {why}. Find the next load with another broker.", lane.Number);
+            OoStore.Log(c, "broker", $"{lane.Number} is off: {b.Name} {why}. Find the next load with another {Words.Broker}.", lane.Number);
         }
     }
 
@@ -251,9 +251,10 @@ public static class BrokerMarket
         if (cities.Count == 0) cities = Markets.BuiltIn.Where(x => x.HasGarage).ToList();
         var at = cities[rng.Next(cities.Count)];
         var taken = c.Brokers.Select(b => b.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var name = BrokerBook.NewName(rng, taken);
         var reps = c.Brokers.Select(b => b.Rep).ToHashSet();
-        var rep = BrokerBook.NewRep(rng, reps);
+        var (name, rep) = Seasons.IsEts2
+            ? (Forwarders.NewName(rng, at.State, taken), Forwarders.NewRep(rng, at.State, reps))
+            : (BrokerBook.NewName(rng, taken), BrokerBook.NewRep(rng, reps));
         // Getting established: half open at D, half at C. A rookie on the phone more often than not.
         var credit = rng.Next(2) == 0 ? "D" : "C";
         var personality = rng.Next(3) == 0 ? Personalities.All[rng.Next(Personalities.All.Length)].Id : "Rookie";
@@ -353,7 +354,7 @@ public static class BrokerMarket
     /// </summary>
     public static string Settle(OoCareer c, Invoice inv)
     {
-        if (inv.Status != "Bankrupt") throw new InvalidOperationException("Only an invoice on a bankrupt broker is settled.");
+        if (inv.Status != "Bankrupt") throw new InvalidOperationException($"Only an invoice on a bankrupt {Words.Broker} is settled.");
         var now = GameClock.TryParse(c.Game.Status.GameTime) ?? DateTime.MinValue;
         var roll = Roll(c, "settle|" + inv.Id);
         inv.Status = "Claimed";

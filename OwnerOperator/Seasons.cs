@@ -28,7 +28,7 @@ public static class Seasons
     // Provisional until the European seasons are written (the ETS2 plan, step 6): where winter slows building and wants fuel.
     private static readonly HashSet<string> Ets2North = new() { "British Isles", "Central", "Nordic", "Baltic", "Eastern" };
 
-    private static bool IsEts2 => GameProfile.Current.Id == GameProfile.Ets2.Id;
+    internal static bool IsEts2 => GameProfile.Current.Id == GameProfile.Ets2.Id;
 
     /// <summary>The regions brokers work and freight is spoken of in, for the career's game. ATS's order is fixed: the roster is generated over it.</summary>
     public static string[] Regions => IsEts2 ? Ets2RegionList : AtsRegions;
@@ -111,8 +111,8 @@ public static class Seasons
 
     /// <summary>What a busy or slow month means, in a line, or null when it is an ordinary one.</summary>
     public static string? Says(string kind, string region, double index) =>
-        index >= Busy ? $"Busy season for {Words(kind)} out of the {region}: brokers keep less of it."
-        : index <= Slow ? $"Slow season for {Words(kind)} out of the {region}: brokers keep more of it."
+        index >= Busy ? $"Busy season for {Words(kind)} out of the {region}: {TruckSimOwnerOperator.Words.Brokers} keep less of it."
+        : index <= Slow ? $"Slow season for {Words(kind)} out of the {region}: {TruckSimOwnerOperator.Words.Brokers} keep more of it."
         : null;
 
     /// <summary>The broker, on the season, after an offer.</summary>

@@ -186,7 +186,7 @@ public static class Calls
     public static (Call Call, BrokerReply Reply) Start(OoCareer c, string brokerId)
     {
         var b = c.Brokers.FirstOrDefault(x => x.Id == brokerId && x.Known)
-                ?? throw new InvalidOperationException("That broker is not in your directory.");
+                ?? throw new InvalidOperationException($"That {Words.Broker} is not in your directory.");
         if (!b.IsTrading())
             throw new InvalidOperationException(b.Status == BrokerStatus.Bankrupt
                 ? $"{b.Name} went bankrupt. The number is disconnected."

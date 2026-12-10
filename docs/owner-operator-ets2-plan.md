@@ -81,6 +81,30 @@ The phone game stays as it is: the same tiers, personalities, negotiation rules,
   - In ETS2, forwarders start ringing at the **Established** tier, once the record meets its bar.
   - The Starter tier lives on the exchange (section 4).
 
+*Built 2026-12-10, except who rings when.* As built:
+- **Names** (`OwnerOperator/Forwarders.cs`): a coined first half (Aquila, Tauern, Pannon…) and a second half in the forwarder's own language, from its city's country.
+  - Examples: Spedition, Logistik or Transporte in Germany, Austria and Switzerland; Spedycja in Poland; Transportes in Spain and Portugal; Freight Forwarding or Haulage in the UK.
+  - A first half nobody has is used first, so names rarely look alike.
+  - Forwarders who open mid-career (`BrokerMarket.Open`) are named the same way.
+- **Reps** come from a first-name list for the country's language group. One name to a desk; a desk whose local names are all taken borrows a general European one.
+- **ATS is unchanged:** its lists, and the order the random numbers are drawn in, are the same, so an ATS career's brokers are the same as before.
+- **Direct shippers in ETS2:** IKA Bohag and SellPlan (general), Sanbuilders and Trameri (construction), EuroAcres and Low Field Family Plant Farm (agriculture), NS Oil and CNP (fuel). These are the firms with depots in the most countries, two to a trade, as in ATS.
+- **Wording:**
+  - A `Words` helper gives broker or forwarder, rate con or transport order, state or country, authority or licence, and check or transfer.
+  - It's used in the call templates, the log and money lines, the season notes and both phone prompts.
+  - In ETS2 the voice prompt also tells the model it works in European road freight, uses kilometres, and avoids American trucking slang.
+  - On the page, every "broker" the player reads (tab, headings, hints, buttons, confirmations) reads "forwarder" in ETS2.
+  - The credit table's hard-coded dollar figures now use the career's currency.
+- **Kept as is:**
+  - **"Broker holding":** it's the name of the account in the Companion App, not a word on the phone.
+  - **"Detention" and "quick pay":** both are understood in European English. Changing them would touch the money screens for no gain.
+- **Who rings when is deferred to step 5.** Until the exchange exists, starter forwarders are the only freight a new ETS2 career has. Moving them off the phone now would leave a new career with nothing. Step 5 makes the switch: starter freight goes to the exchange, and forwarders ring from Established.
+- **Tests:** `oo-ets2-forwarders` (15 checks) covers:
+  - names in the country's words, with no US ones;
+  - German reps in Germany, one name to a desk;
+  - ETS2 shippers only;
+  - a call in € and km, "out of this country", and a booking sent as a transport order.
+
 ### 4. The freight exchange (large, new)
 
 A Timocom/Trans.eu-style board where forwarders post jobs and carriers bid.

@@ -12,6 +12,7 @@ const UNITS_US = { id: 'US', distance: 'mi', distancePerMile: 1, volume: 'gal', 
 const UN = () => (typeof S !== 'undefined' && S && S.units) || UNITS_US;
 const SYM = () => UN().symbol || '$';
 const money = (n) => (n < 0 ? '-' : '') + SYM() + Math.abs(Number(n || 0)).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const money0 = (n) => (n < 0 ? '-' : '') + SYM() + Math.abs(Math.round(Number(n || 0))).toLocaleString('en-US');
 /** The distance unit: "mi" or "km". */
 const DU = () => UN().distance;
 /** "miles" or "km", for running text. */
@@ -51,6 +52,12 @@ const toPerGal = (shown) => (shown ? shown * UN().volumePerGallon : shown);
 const GAME = () => (S && S.gameName) || 'ATS';
 const PLACE = () => (S && S.game === 'ETS2' ? 'Country' : 'State');
 const PLACE_EG = () => (S && S.game === 'ETS2' ? 'City, CC' : 'City, ST');
+// ETS2's brokers are forwarders: the same desk, the European word.
+const EU = () => !!(typeof S !== 'undefined' && S && S.game === 'ETS2');
+const BR = () => (EU() ? 'forwarder' : 'broker');
+const BRS = () => (EU() ? 'forwarders' : 'brokers');
+const BRC = () => (EU() ? 'Forwarder' : 'Broker');
+const BRSC = () => (EU() ? 'Forwarders' : 'Brokers');
 const pad2 = (n) => String(n).padStart(2, '0');
 const hhmm = (h) => { if (h == null) return '--'; const m = Math.round(h * 60); return `${Math.floor(m / 60)}:${pad2(m % 60)}`; };
 const num = (n, d = 0) => Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -189,7 +196,7 @@ function clocksPrompt(title, sub, go) {
       <label>${PLACE()}<input id="pc-state" class="up" maxlength="2" value="${esc(S.status.state)}"></label>
       <label>Odometer now<input id="pc-odo" type="number" placeholder="optional, last: ${num(distN(S.status.odometer))}"></label></div>` : ''}
     ${clockFields('pc', S.hos, true)}
-    <p class="hint">Off your HOS display, as it reads now. Telling a broker your hours is how they know how far they can plan you.</p>
+    <p class="hint">Off your HOS display, as it reads now. Telling a ${BR()} your hours is how they know how far they can plan you.</p>
     <div class="row-actions"><div class="spacer"></div><button class="btn primary" id="pc-go">Tell them</button></div>`);
   ($('pc-city') || $('pc-drive')).focus();
   $('pc-go').onclick = async () => {
@@ -353,7 +360,7 @@ async function startCareer() {
 
 // ---------------------------------------------------------------- app shell
 
-const TABS = [['board', 'Board'], ['active', 'Active Load'], ['brokers', 'Brokers'], ['money', 'Money'], ['finance', 'Financial health'], ['home', 'Home'], ['settings', 'Settings'], ['log', 'Log']];
+const TABS = [['board', 'Board'], ['active', 'Active Load'], ['brokers', () => BRSC()], ['money', 'Money'], ['finance', 'Financial health'], ['home', 'Home'], ['settings', 'Settings'], ['log', 'Log']];
 
 function showApp() {
   $('boot').classList.add('hidden');
@@ -379,7 +386,7 @@ function render() {
     stat('Can spend', S.gameBank.allowedToSpend == null ? '--' : money(S.gameBank.allowedToSpend), S.gameBank.notYours > 0 ? 'warn' : '') +
     stat('Home life', `${S.home.score} ${S.home.band}`, S.home.score >= 70 ? 'ok' : S.home.score >= 40 ? 'warn' : 'bad');
   phoneAlert();
-  $('tabs').innerHTML = TABS.map(([id, name]) => `<button class="${id === tab ? 'on' : ''}" data-tab="${id}">${name}</button>`).join('');
+  $('tabs').innerHTML = TABS.map(([id, name]) => `<button class="${id === tab ? 'on' : ''}" data-tab="${id}">${typeof name === 'function' ? name() : name}</button>`).join('');
   $('tabs').querySelectorAll('button').forEach((b) => b.onclick = () => { tab = b.dataset.tab; render(); });
   const views = { board: boardView, active: activeView, brokers: brokersView, money: moneyView, finance: financeView, home: homeView, settings: settingsView, log: logView };
   $('view').innerHTML = homeBanner() + views[tab]();
@@ -449,9 +456,9 @@ function firstLoadWalkthrough() {
         : `<b>In the game</b>, at your home garage in ${esc(S.profile.homeCity)}, open the <b>Freight Market</b> and
         take a screenshot of the board. With no trailer of your own it is the Freight Market, not the Cargo Market.`)}
       ${li(2, '<b>Paste every page of it below</b> (Ctrl+V for each), press <b>Make them a board</b>, check what was read, and add it.')}
-      ${li(3, `<b>Call a starter broker</b> on the <a href="#" class="lnk" data-goto="brokers">Brokers</a> tab. The broker reads the board
+      ${li(3, `<b>Call a starter ${BR()}</b> on the <a href="#" class="lnk" data-goto="brokers">${BRSC()}</a> tab. The ${BR()} reads the board
         and makes the offer: which job, and at what rate. New authorities get the leftovers.`)}
-      ${li(4, '<b>Negotiate, take it, or try another broker.</b> The ranked board below is your own view of what is really on offer.')}
+      ${li(4, `<b>Negotiate, take it, or try another ${BR()}.</b> The ranked board below is your own view of what is really on offer.`)}
       ${li(5, '<b>Take that job in the game</b>, at the rate you booked.')}
     </ol></div>`;
 }
@@ -495,7 +502,7 @@ function laneBanner() {
       : `At ${esc(l.pickupCity)}, paste that city's Freight Market board and the app marks the jobs that fit.`}</p>
     <div class="row-actions">${!S.booking && !atDockStage() ? '<button class="btn danger" id="ln-none">Nothing fits</button>' : ''}
       ${!S.booking && atDockStage() ? `<button class="btn" id="dk-leave">I've left ${esc(l.dockName)}</button>
-        <span class="hint">Moved on (a rest, a truck stop)? The broker asks for the whole ${esc(l.pickupCity)} board then.
+        <span class="hint">Moved on (a rest, a truck stop)? The ${BR()} asks for the whole ${esc(l.pickupCity)} board then.
         Nothing fits only once the city board is in.</span>` : ''}
       <button class="btn tiny ghost" id="ln-cancel">Call it off</button></div></div>`;
 }
@@ -519,7 +526,7 @@ function seasonLine() {
   const month = new Date(Date.UTC(2000, (S.status.month || 1) - 1, 1)).toLocaleDateString('en-US', { month: 'long', timeZone: 'UTC' });
   return `<p class="hint" style="margin:0 0 10px"><b>${month}:</b> ${show.map((x) =>
     `${badge(x.busy ? 'ok' : 'mute', `${x.busy ? 'busy' : 'slow'}: ${x.kind.toLowerCase()}, ${x.region}`)}`).join(' ')}
-    <span title="${esc(show.map((x) => x.says).join(' '))}">Brokers keep less of busy freight and more of slow.</span></p>`;
+    <span title="${esc(show.map((x) => x.says).join(' '))}">${BRSC()} keep less of busy freight and more of slow.</span></p>`;
 }
 
 const monthName = (m) => new Date(Date.UTC(2000, m - 1, 1)).toLocaleDateString('en-US', { month: 'long', timeZone: 'UTC' });
@@ -554,8 +561,8 @@ function seasonTableHtml() {
       <tbody>${t.regions.map((r, ri) => `<tr${r === S.status.region ? ' style="outline:1px solid var(--amber)"' : ''}><td>${esc(r)}${
         r === S.status.region ? ' <span class="hint">(you)</span>' : ''}</td>${t.kinds.map((k, ki) => cell(t.index[0][ri][ki], t.index[1][ri][ki])).join('')}</tr>`).join('')}</tbody>
     </table></div>
-    <p class="hint">Busy: brokers keep less of it and ring more from there. Slow: they keep more and ring less. An arrow says next month moves it.
-      The game's own pay does not change with the season; the brokers' cut does.</p>
+    <p class="hint">Busy: ${BRS()} keep less of it and ring more from there. Slow: they keep more and ring less. An arrow says next month moves it.
+      The game's own pay does not change with the season; the ${BRS()}' cut does.</p>
     ${turns.length ? `<h3 class="sect">Coming up</h3><ul class="reasons">${turns.join('')}</ul>` : ''}
   </div>`;
 }
@@ -568,7 +575,7 @@ function boardView() {
       <button class="btn ${stage === 'dock' ? 'primary' : 'ghost'}" data-stage="dock">Jobs at this location</button>
       <button class="btn ${stage === 'city' ? 'primary' : 'ghost'}" data-stage="city">Full city board</button></div>
     <p class="hint" style="margin:0 0 8px">${stage === 'dock'
-      ? `Just what is going out of ${esc(S.lane.dockName)}: no run to the shipper. Show the broker these first.`
+      ? `Just what is going out of ${esc(S.lane.dockName)}: no run to the shipper. Show the ${BR()} these first.`
       : `Everything on offer in ${esc(S.status.city)}, including jobs across town.`}</p>` : '';
   const dockLine = S.status.atDock && !atDockStage() ? `<div class="callout"><p style="margin:0">At <b>${esc(S.status.dock || 'the receiver')}</b>,
       where you dropped: brokers offer its own jobs first (no empty ${DUW()} to them).
@@ -776,7 +783,7 @@ function wireBoard() {
   });
   const lc = $('ln-cancel');
   if (lc) lc.onclick = async () => {
-    const why = prompt('Why are you calling off the lane? (the broker will remember)');
+    const why = prompt(`Why are you calling off the lane? (the ${BR()} will remember)`);
     if (why === null) return;
     try { const r = await api('/lane/cancel', 'POST', { why }); S = r.snapshot; toast(r.said); render(); } catch (e) { toast(e.message, 'bad'); }
   };
@@ -786,7 +793,7 @@ function wireBoard() {
   };
   const none = $('ln-none');
   if (none) none.onclick = async () => {
-    if (!confirm('Tell the broker nothing on the board fits? They cancel the lane.')) return;
+    if (!confirm(`Tell the ${BR()} nothing on the board fits? They cancel the lane.`)) return;
     try { const r = await api('/lane/nothing-fits', 'POST'); S = r.snapshot; toast(r.said); render(); } catch (e) { toast(e.message, 'bad'); }
   };
   document.querySelectorAll('[data-goto]').forEach((a) => a.onclick = (e) => { e.preventDefault(); tab = a.dataset.goto; render(); });
@@ -1013,7 +1020,7 @@ function dayOfDelivery(id, allowSameMoment) {
 
 function activeView() {
   const t = S.trip, k = S.booking, v = S.tripViews || {};
-  if (!t || !k) return `<div class="panel"><div class="empty">No load booked. Call a broker on the Brokers tab, or take a job for
+  if (!t || !k) return `<div class="panel"><div class="empty">No load booked. Call a ${BR()} on the ${BRSC()} tab, or take a job for
       your lane on the Board.</div>
     <div class="row-actions" style="justify-content:center"><button class="btn" data-goto="board">Go to the Board</button>
       ${S.homeRoute ? '<button class="btn ghost" data-goto="home">Head home</button>' : ''}</div></div>
@@ -1086,12 +1093,12 @@ function activeView() {
   <div class="panel" id="fromhere">
     <div class="panel-head"><h2>From here</h2><span class="sub">The rest of this run, off your latest clocks and position</span></div>
     ${fh ? fromHereView(fh) : `<p class="hint">${t.arrivedGameTime ? 'At the receiver: nothing left to plan.' : 'Nothing to plan from yet: your clocks are needed.'}</p>`}
-    ${S.hos.asOf ? `<p class="hint">${esc(clocksFrom(S.hos))}. Calling a broker, or answering one, updates this too: nothing else to do.</p>` : ''}
+    ${S.hos.asOf ? `<p class="hint">${esc(clocksFrom(S.hos))}. Calling a ${BR()}, or answering one, updates this too: nothing else to do.</p>` : ''}
     ${!S.lane && !t.loadedReported && !t.arrivedGameTime && (t.shipperArrivedGameTime || (t.events || []).some((e) => e.kind === 'BeginLoad' || e.kind === 'EndLoad'))
-      ? `<p class="hint">Waiting to load? Ring a broker for the next load now, on the <a href="#" class="lnk" data-goto="brokers">Brokers</a> tab.
+      ? `<p class="hint">Waiting to load? Ring a ${BR()} for the next load now, on the <a href="#" class="lnk" data-goto="brokers">${BRSC()}</a> tab.
       They offer a lane out of where this run ends. Brokers still ring you themselves once you pull away.</p>` : ''}
-    ${!S.lane && t.loadedReported ? `<p class="hint">To line up the next load: log a break or a rest in the trip log below, then ring a broker on the
-      <a href="#" class="lnk" data-goto="brokers">Brokers</a> tab straight away. They offer a lane out of where this one ends.</p>` : ''}
+    ${!S.lane && t.loadedReported ? `<p class="hint">To line up the next load: log a break or a rest in the trip log below, then ring a ${BR()} on the
+      <a href="#" class="lnk" data-goto="brokers">${BRSC()}</a> tab straight away. They offer a lane out of where this one ends.</p>` : ''}
     <details ${fh && fh.verdict !== 'Feasible' ? 'open' : ''}><summary>Running late? Check it from here</summary>
       <p class="hint">Lost time to a closure, a breakdown or a slow dock? Say where you are and what your clocks read, and the box above
         says whether you still make the window, and what it costs.</p>
@@ -1199,7 +1206,7 @@ function activeView() {
           ? 'Press I have arrived when you pull in and it fills itself.' : 'Log Begin unload when you back in and it fills itself.'}`}</p>
       <fieldset><legend>Clocks as you arrived: read them when you pull in, before you ${isDropHook(t) ? 'drop the trailer' : 'unload'}</legend>
         ${clockFields('c', S.hos, true)}
-        <p class="hint">The last moment you and the game agree. Whatever the dock then costs comes off these, and the next broker plans you on
+        <p class="hint">The last moment you and the game agree. Whatever the dock then costs comes off these, and the next ${BR()} plans you on
           them. Leave them blank and the clocks on file are marked as needing a re-read.</p>
       </fieldset>
       ${facilityHtml(t, k)}
@@ -1212,7 +1219,7 @@ function activeView() {
           <option value="Mechanical">The truck</option>
           <option value="GameLimitation">The game: a crash, a bug, a reload</option>
         </select></label>
-      <p class="hint">Honour system, and it settles it: anything other than <b>Mine</b>, and a late is not held against you with the broker.</p>
+      <p class="hint">Honour system, and it settles it: anything other than <b>Mine</b>, and a late is not held against you with the ${BR()}.</p>
       <label>Notes<input id="c-notes" placeholder="optional"></label>
       <div class="row-actions"><button class="btn go" id="c-go">Delivered: close it out</button></div>
     </div>
@@ -1460,7 +1467,7 @@ function brokersView() {
   const tierBadge = (t) => `<span class="badge ${t === 'Starter' ? 'mute' : t === 'Established' ? 'info' : 'violet'}">${esc(t)}</span>`;
   const isNew = (b) => b.openedGameTime && dayOf(S.status.gameTime) - dayOf(b.openedGameTime) <= 28;
   return phoneView() + marketNewsView() + `<div class="panel">
-    <div class="panel-head"><h2>Broker directory</h2>
+    <div class="panel-head"><h2>${BRC()} directory</h2>
       <span class="sub">Your record: ${r.loads} load(s), ${r.onTimePct}% on time, ${r.daysWithAuthority} day(s) with your authority</span>
       <span class="spacer"></span>
       <select id="br-filter">
@@ -1495,17 +1502,17 @@ function brokersView() {
 /** What each credit grade costs and pays: the margin a poor payer gives up, against the risk of slow pay, no pay and bankruptcy. */
 function creditRiskView() {
   return `<details class="riskbox"><summary>Credit grades: the risk, and what it pays you to take it</summary>
-    <p class="hint">A broker with poor credit struggles to get trucks, so they give up some of their margin: on the same load you keep
+    <p class="hint">A ${BR()} with poor credit struggles to get trucks, so they give up some of their margin: on the same load you keep
       more of the money. In return you wait longer for it, and sometimes it never comes. The game's own companies are always A and never go under.</p>
-    <div class="tablewrap"><table class="grid"><thead><tr><th>Credit</th><th>The broker keeps</th><th>On a $2,000 load you get</th><th>When they pay</th><th>Never pays</th><th>Factoring</th><th>Goes bankrupt</th></tr></thead>
+    <div class="tablewrap"><table class="grid"><thead><tr><th>Credit</th><th>The ${BR()} keeps</th><th>On a ${money0(2000)} load you get</th><th>When they pay</th><th>Never pays</th><th>Factoring</th><th>Goes bankrupt</th></tr></thead>
     <tbody>
-      <tr><td>${badge('ok', 'A')}</td><td>their usual margin</td><td>about $1,440</td><td>on time</td><td>no</td><td>2.5% fee</td><td>very rarely</td></tr>
-      <tr><td>${badge('info', 'B')}</td><td>their usual margin</td><td>about $1,440</td><td>0 to 2 days late</td><td>no</td><td>3.5% fee</td><td>rarely</td></tr>
-      <tr><td>${badge('warn', 'C')}</td><td>4 points less</td><td>about $1,520 (+$80)</td><td>3 to 10 days late</td><td>no</td><td>6% fee</td><td>sometimes</td></tr>
-      <tr><td>${badge('bad', 'D')}</td><td>9 points less</td><td>about $1,620 (+$180)</td><td>10 to 20 days late</td><td>about 4 in 10, without collections (who keep half)</td><td>no factor will buy it</td><td>the likeliest by far</td></tr>
+      <tr><td>${badge('ok', 'A')}</td><td>their usual margin</td><td>about ${money0(1440)}</td><td>on time</td><td>no</td><td>2.5% fee</td><td>very rarely</td></tr>
+      <tr><td>${badge('info', 'B')}</td><td>their usual margin</td><td>about ${money0(1440)}</td><td>0 to 2 days late</td><td>no</td><td>3.5% fee</td><td>rarely</td></tr>
+      <tr><td>${badge('warn', 'C')}</td><td>4 points less</td><td>about ${money0(1520)} (+${money0(80)})</td><td>3 to 10 days late</td><td>no</td><td>6% fee</td><td>sometimes</td></tr>
+      <tr><td>${badge('bad', 'D')}</td><td>9 points less</td><td>about ${money0(1620)} (+${money0(180)})</td><td>10 to 20 days late</td><td>about 4 in 10, without collections (who keep half)</td><td>no factor will buy it</td><td>the likeliest by far</td></tr>
     </tbody></table></div>
-    <p class="hint">The dollar figures are for a starter broker keeping 28%. When a broker goes bankrupt, what they owe you is frozen: claim a settlement
-      on the Money tab and, in two to four weeks, you get back five to twenty cents on the dollar. A factored invoice is the factor's loss, not yours.
+    <p class="hint">The figures are for a starter ${BR()} keeping 28%. When a ${BR()} goes bankrupt, what they owe you is frozen: claim a settlement
+      on the Money tab and, in two to four weeks, you get back five to twenty ${EU() ? 'per cent of it' : 'cents on the dollar'}. A factored invoice is the factor's loss, not yours.
       A broker who closes its doors still pays what it owes. Grades move: every Friday some brokers go up a grade and some go down.</p>
   </details>`;
 }
@@ -1515,7 +1522,7 @@ function reputationView() {
   const reps = (S.market && S.market.reputation) || [];
   if (!reps.length) return '';
   const cls = (w) => ({ Strong: 'ok', Good: 'ok', Fair: 'info', Poor: 'warn', Bad: 'bad' })[w] || 'mute';
-  return `<div class="repline"><span class="hint">Your name with the brokers:</span>
+  return `<div class="repline"><span class="hint">Your name with the ${BRS()}:</span>
     ${reps.map((x) => `<span class="badge ${cls(x.words)}" title="${x.score}">${esc(x.region)}: ${esc(x.words)}</span>`).join(' ')}
     <span class="hint">On-time loads out of a region build it; late loads, claims and loads handed back cost it. A good name gets you past
       brokers who give their loads to more experienced drivers; a bad one gets you turned away more.</span></div>`;
@@ -1525,12 +1532,12 @@ function reputationView() {
 function marketNewsView() {
   const recent = (S.market && S.market.recent) || [];
   if (!recent.length) return '';
-  return `<div class="panel"><div class="panel-head"><h2>The brokers' week</h2><span class="sub">Every Friday evening, in the regions you have reached</span></div>
+  return `<div class="panel"><div class="panel-head"><h2>The ${BRS()}' week</h2><span class="sub">Every Friday evening, in the regions you have reached</span></div>
     ${recent.map((r) => `<div class="newsday"><b>Friday, Day ${r.day}</b>${newsList(r.news)}</div>`).join('')}</div>`;
 }
 
 function newsList(news) {
-  if (!news.length) return `<p class="hint" style="margin:6px 0 10px">A quiet week: no broker opened, closed, went bankrupt or changed credit in the regions you have reached.</p>`;
+  if (!news.length) return `<p class="hint" style="margin:6px 0 10px">A quiet week: no ${BR()} opened, closed, went bankrupt or changed credit in the regions you have reached.</p>`;
   const icon = { New: ['info', 'New'], Closed: ['mute', 'Closed'], Bankrupt: ['bad', 'Bankrupt'], Up: ['ok', 'Credit up'], Down: ['warn', 'Credit down'] };
   return `<ul class="news">${news.map((n) => `<li><span class="badge ${(icon[n.kind] || ['mute'])[0]}">${esc((icon[n.kind] || [n.kind, n.kind])[1])}</span>
     <span class="hint">${esc(n.region)}</span> ${esc(n.said)}</li>`).join('')}</ul>`;
@@ -1544,11 +1551,11 @@ function maybeShowNews() {
   const key = unseen.map((r) => r.id).join(',');
   if (NEWS_SHOWN === key) return;
   NEWS_SHOWN = key;
-  modal(`<div class="panel-head"><h2>The brokers' week</h2></div>
-    <p class="hint">Friday evening: what changed among the brokers in the regions you have reached.</p>
+  modal(`<div class="panel-head"><h2>The ${BRS()}' week</h2></div>
+    <p class="hint">Friday evening: what changed among the ${BRS()} in the regions you have reached.</p>
     ${unseen.map((r) => `<div class="newsday"><b>Friday, Day ${r.day}</b>${newsList(r.news)}</div>`).join('')}
     <div class="row-actions"><button class="btn primary" id="nw-ok">Got it</button>
-      <button class="btn ghost" id="nw-brokers">Open the Brokers tab</button></div>`);
+      <button class="btn ghost" id="nw-brokers">Open the ${BRSC()} tab</button></div>`);
   const seen = async (go) => {
     try { S = await api('/brokers/news/seen', 'POST'); } catch (e) { toast(e.message, 'bad'); }
     closeModal();
@@ -1657,7 +1664,7 @@ function wireBrokers() {
     // On the road, the call is about the next load, and the broker plans it off how much time you have left.
     if (!S.booking) return ring(b.dataset.call);
     const who = (S.directory || []).find((x) => x.id === b.dataset.call);
-    clocksPrompt(`Ringing ${who ? who.name : 'a broker'}`, 'Tell them your clocks: they plan the next load off how much time you have.',
+    clocksPrompt(`Ringing ${who ? who.name : `a ${BR()}`}`, 'Tell them your clocks: they plan the next load off how much time you have.',
       (clocks) => ring(b.dataset.call, clocks));
   });
   const text = $('ph-text');
@@ -1773,7 +1780,7 @@ function loadsHtml(loads) {
 
 function brokersMoneyHtml(b) {
   const a = b.aging;
-  return `<div class="panel"><div class="panel-head"><h2>Brokers and getting paid</h2><span class="sub">${money(a.total)} owed to you</span></div>
+  return `<div class="panel"><div class="panel-head"><h2>${BRSC()} and getting paid</h2><span class="sub">${money(a.total)} owed to you</span></div>
     <div class="figs">
       <div><div class="k">Under 7 days</div><div class="money">${money(a.under7)}</div></div>
       <div><div class="k">7 to 30 days</div><div class="money">${money(a.to30)}</div></div>
@@ -1781,7 +1788,7 @@ function brokersMoneyHtml(b) {
       <div><div class="k">Overdue</div><div class="money ${a.overdue ? 'neg' : ''}">${money(a.overdue)}</div></div>
       <div><div class="k">In collections</div><div class="money">${money(a.collections)}</div></div>
     </div>
-    ${b.brokers.length ? `<div class="tablewrap"><table class="grid"><thead><tr><th>Broker</th><th>Credit</th><th>Loads</th><th>Avg rate/${DU()}</th><th>Avg days to pay</th><th>Owed now</th></tr></thead>
+    ${b.brokers.length ? `<div class="tablewrap"><table class="grid"><thead><tr><th>${BRC()}</th><th>Credit</th><th>Loads</th><th>Avg rate/${DU()}</th><th>Avg days to pay</th><th>Owed now</th></tr></thead>
       <tbody>${b.brokers.map((x) => `<tr><td>${esc(x.name)}</td><td>${esc(x.credit)}</td><td>${x.loads}</td><td>${money(x.avgRatePerMile)}</td>
         <td>${x.avgDaysToPay ?? '--'}</td><td>${money(x.owed)}</td></tr>`).join('')}</tbody></table></div>` : ''}</div>`;
 }
@@ -1923,15 +1930,15 @@ function moneyView() {
   <div class="panel"><div class="panel-head"><h2>Broker holding</h2><span class="sub">The Companion App account delivery pay waits in</span></div>
     <div class="figs">
       <div><div class="k">Should hold</div><div class="money">${money(h.balance)}</div></div>
-      <div><div class="k">Waiting on brokers</div><div class="money">${money(h.waitingOnBrokers)}</div></div>
-      <div><div class="k">Brokers' share</div><div class="money">${money(h.brokersShare)}</div></div>
+      <div><div class="k">Waiting on ${BRS()}</div><div class="money">${money(h.waitingOnBrokers)}</div></div>
+      <div><div class="k">${BRSC()}' share</div><div class="money">${money(h.brokersShare)}</div></div>
       <div><div class="k">Yours to move out</div><div class="money ${h.yoursToMove > 0 ? 'pos' : ''}">${money(h.yoursToMove)}</div></div>
     </div>
-    <p class="hint">The game's pay for every load goes in. When a broker pays, your rate comes out to your account; the rest of
-      that load's pay is the broker's share and stays.</p></div>
+    <p class="hint">The game's pay for every load goes in. When a ${BR()} pays, your rate comes out to your account; the rest of
+      that load's pay is the ${BR()}'s share and stays.</p></div>
   <div class="panel"><div class="panel-head"><h2>Owed to you</h2><span class="sub">${money(S.owedToYou)} outstanding${
-    S.owedBankrupt > 0 ? `, and ${money(S.owedBankrupt)} owed by brokers who went bankrupt` : ''}</span></div>
-    ${inv.length ? `<div class="tablewrap"><table class="grid"><thead><tr><th>Invoice</th><th>Load</th><th>Broker</th><th>Rate</th><th>Detention</th><th>Game paid</th><th>Due</th><th>Status</th><th></th></tr></thead>
+    S.owedBankrupt > 0 ? `, and ${money(S.owedBankrupt)} owed by ${BRS()} who went bankrupt` : ''}</span></div>
+    ${inv.length ? `<div class="tablewrap"><table class="grid"><thead><tr><th>Invoice</th><th>Load</th><th>${BRC()}</th><th>Rate</th><th>Detention</th><th>Game paid</th><th>Due</th><th>Status</th><th></th></tr></thead>
       <tbody>${inv.map((i) => `<tr><td>${esc(i.number)}</td><td>${esc(i.bookingNumber)}</td><td>${esc(i.brokerName)} <span class="hint">${esc(i.credit)}</span></td>
         <td>${money(i.amount)}${i.quickPayFee ? `<div class="hint">quick pay, ${money(i.quickPayFee)} fee</div>` : ''}</td>
         <td>${i.detentionAmount ? `${money(i.detentionAmount)} <span class="hint">${esc(i.detentionStatus)}</span>` : ''}</td>
@@ -1940,17 +1947,17 @@ function moneyView() {
           i.status === 'Claimed' ? `<div class="hint">settlement due ${esc(gt(i.paysGameTime))}</div>` : ''}${
           i.status === 'Settled' ? `<div class="hint">${Math.round(i.settlementShare * 100)}% of it back</div>` : ''}</td>
         <td>${i.status === 'Open' && !i.quickPayFee && i.gamePay > 0 ? `<button class="btn tiny" data-inv="quickpay" data-id="${esc(i.id)}"
-            title="Paid in two days, less the broker's fee. The broker still has to pay it: their credit decides when it really comes.">Quick pay (${
+            title="Paid in two days, less the ${BR()}'s fee. The ${BR()} still has to pay it: their credit decides when it really comes.">Quick pay (${
             (S.directory || []).find((b) => b.id === i.brokerId)?.quickPayFeePct ?? '?'}%)</button>` : ''}
           ${['Open', 'Overdue'].includes(i.status) && !i.quickPayFee ? `<button class="btn tiny" data-inv="factor" data-id="${esc(i.id)}"
-            title="Sold for cash now, less a bigger fee; the factor takes the risk of the broker not paying.">Factor</button>` : ''}
+            title="Sold for cash now, less a bigger fee; the factor takes the risk of the ${BR()} not paying.">Factor</button>` : ''}
           ${i.status === 'Overdue' ? `<button class="btn tiny" data-inv="chase" data-id="${esc(i.id)}">Chase</button>` : ''}
           ${['Overdue', 'Collections'].includes(i.status) ? `<button class="btn tiny danger" data-inv="writeoff" data-id="${esc(i.id)}">Write off</button>` : ''}
           ${i.detentionStatus === 'Disputed' ? `<button class="btn tiny" data-inv="argue" data-id="${esc(i.id)}">Argue detention</button>` : ''}
           ${i.status === 'Bankrupt' ? `<button class="btn tiny primary" data-inv="settle" data-id="${esc(i.id)}"
-            title="A claim against what is left of the broker: in two to four weeks, five to twenty cents on the dollar.">Claim a settlement</button>
+            title="A claim against what is left of the ${BR()}: in two to four weeks, five to twenty ${EU() ? 'per cent of it' : 'cents on the dollar'}.">Claim a settlement</button>
             <button class="btn tiny danger" data-inv="writeoff" data-id="${esc(i.id)}">Write off</button>` : ''}</td></tr>`).join('')}</tbody></table></div>`
-      : '<div class="empty">No invoices yet. Deliver a booked load and the broker owes you.</div>'}
+      : `<div class="empty">No invoices yet. Deliver a booked load and the ${BR()} owes you.</div>`}
   </div>
   ${done.length ? `<div class="panel"><div class="panel-head"><h2>Moved</h2></div>
     ${done.map((t) => `<div class="hint">${money(t.amount)} ${esc(t.from)} → ${esc(t.to)} (${esc(t.reference)})</div>`).join('')}</div>` : ''}`;
@@ -2000,7 +2007,7 @@ function homeBanner() {
   if (h.holidayComing) return `<div class="callout warn"><h4>${esc(h.holidayComing.title)} is Day ${h.holidayComing.day} (${dowForDay(h.holidayComing.day)},
       ${monthDayOf(h.holidayComing.day)})</h4><p>Your family expects you home for it: missing it costs ${h.holidayComing.missCost} home life.
       Brokers are looking for a load that gets you there, or see <a href="#" class="lnk" data-goto="home">Getting home</a>.</p></div>`;
-  if (h.holiday) return `<div class="callout"><p><b>${esc(h.holiday)}.</b> Freight is quiet and brokers keep more of it. A good time to be home: days at home count double.</p></div>`;
+  if (h.holiday) return `<div class="callout"><p><b>${esc(h.holiday)}.</b> Freight is quiet and ${BRS()} keep more of it. A good time to be home: days at home count double.</p></div>`;
   return '';
 }
 
@@ -2060,7 +2067,7 @@ function headHomeHtml() {
   if (h.atHome) return '';
   return `<div class="panel"><div class="panel-head"><h2>Getting home</h2>
       ${pull ? badge('warn', pull.why) : ''}<div class="spacer"></div><span class="sub">to ${esc(S.profile.homeCity)}, ${esc(S.profile.homeState)}</span></div>
-    ${pull ? `<p><b>Brokers know.</b> Ring one from a break (or answer when one rings) and they look for a load that ends near home:
+    ${pull ? `<p><b>${BRSC()} know.</b> Ring one from a break (or answer when one rings) and they look for a load that ends near home:
       a lane home, or the job on the board that gets you there.</p>` : `<p class="hint">Home is not pulling yet. Within five days of
       your promise or a date at home, or below ${h.callBelow}, brokers start looking for loads that get you home.</p>`}
     ${S.booking ? `<p class="hint">Deliver ${esc(S.booking.number)} first, or hand it back from Active Load.</p>`
@@ -2110,7 +2117,7 @@ function whereHtml() {
   const st = S.status, h = S.hos;
   const fresh = h.carriedForwardFrom && h.confirmed !== false ? `Clocks off your close-out of ${esc(h.carriedForwardFrom)}, ${esc(gt(h.asOf))}.`
     : h.projected ? `<b>Clocks worked out, not read</b>: carried across an unload at ${esc(gt(h.asOf))}. Check them against your display.`
-    : h.confirmed === false ? `<b>Clocks from before your last load</b> (${esc(gt(h.asOf))}). Re-read them before a broker plans anything off them.`
+    : h.confirmed === false ? `<b>Clocks from before your last load</b> (${esc(gt(h.asOf))}). Re-read them before a ${BR()} plans anything off them.`
     : h.asOf ? `Clocks read ${esc(gt(h.asOf))}${h.source ? ` (${esc(h.source.toLowerCase())})` : ''}.` : '';
   return `<div class="panel" id="where"><div class="panel-head"><h2>Where you are</h2>
       ${h.confirmed === false ? badge('warn', 'clocks need a re-read') : ''}<div class="spacer"></div>
@@ -2294,7 +2301,7 @@ function settingsView() {
       <div class="row-actions"><button class="btn" id="se-careers">Careers…</button></div></div>
     <div class="panel"><div class="panel-head"><h2>AI</h2></div>
       <label>Anthropic API key<input id="se-key" type="password" placeholder="${S.settings.hasApiKey ? 'A key is saved. Paste a new one to replace it.' : 'sk-ant-...'}">
-        <span class="hint">Reads screenshots, and will voice the brokers on the phone. Stored in your career file on this PC only.</span></label>
+        <span class="hint">Reads screenshots, and will voice the ${BRS()} on the phone. Stored in your career file on this PC only.</span></label>
       <div class="row-actions"><button class="btn primary" id="se-key-save">Save key</button></div></div>`;
 }
 

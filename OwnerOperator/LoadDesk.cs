@@ -103,7 +103,7 @@ public static class LoadDesk
                          Seasons.Of(c, load)) is { } season)
             v.Notes.Add(season);
         if (c.CantMakeLoadIds.Contains(load.Id))
-            v.Notes.Add("You told a broker you could not get there in time, so no broker offers this one now.");
+            v.Notes.Add($"You told a {Words.Broker} you could not get there in time, so no {Words.Broker} offers this one now.");
         return v;
     }
 
