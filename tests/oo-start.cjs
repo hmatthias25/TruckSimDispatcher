@@ -21,7 +21,7 @@ const refused = async (fn) => { try { await fn(); return ''; } catch (e) { retur
 (async () => {
   head('1. Before the first screen');
   let S = await api('/bootstrap');
-  ok('not started, version 0.92', S.started === false && S.version === '0.92', `${S.started} ${S.version}`);
+  ok('not started, version 0.93', S.started === false && S.version === '0.93', `${S.started} ${S.version}`);
   ok('the board is refused until then', (await refused(() => api('/board/add-many', 'POST', [{ cargo: 'x' }]))).length > 0);
   const cities = await api('/cities');
   ok('the home picker has the game\'s cities', cities.length > 100 && cities.some((c) => c.city === 'Kansas City'), `${cities.length}`);
@@ -30,7 +30,7 @@ const refused = async (fn) => { try { await fn(); return ''; } catch (e) { retur
   const base = { game: 'ATS', driverName: 'O. Operator', homeCity: 'Kansas City', homeState: 'KS', day: 1, time: '08:00',
     level: 0, longDistance: 1, highValue: 0, fragile: 0, justInTime: 0, adr: [], odometer: 1234, preset: 'Normal' };
   ok('a city the game does not have is refused', /not a city I know/.test(await refused(() => api('/start', 'POST', { ...base, homeCity: 'Atlantis' }))));
-  ok('ETS2 is not yet', /American Truck Simulator/.test(await refused(() => api('/start', 'POST', { ...base, game: 'ETS2' }))));
+  ok('an ATS city is not an ETS2 home', /not a city I know in ETS2/.test(await refused(() => api('/start', 'POST', { ...base, game: 'ETS2' }))));
   ok('no day is refused', /day number/.test(await refused(() => api('/start', 'POST', { ...base, day: 0 }))));
   S = await api('/start', 'POST', base);
   ok('started', S.started === true);

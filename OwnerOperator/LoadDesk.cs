@@ -99,7 +99,7 @@ public static class LoadDesk
         var dest = Markets.Find(s, load.DestCity, load.DestState);
         if (dest is { Tier: 3 })
             v.Notes.Add($"{load.DestCity}, {load.DestState} is a thin market. Expect to run empty to get the next load.");
-        if (Seasons.Says(Seasons.KindOf(c, load), Carriers.AtsRegionOf(string.IsNullOrWhiteSpace(load.OriginState) ? s.Status.LocationState : load.OriginState),
+        if (Seasons.Says(Seasons.KindOf(c, load), Carriers.RegionOf(string.IsNullOrWhiteSpace(load.OriginState) ? s.Status.LocationState : load.OriginState),
                          Seasons.Of(c, load)) is { } season)
             v.Notes.Add(season);
         if (c.CantMakeLoadIds.Contains(load.Id))
@@ -107,12 +107,15 @@ public static class LoadDesk
         return v;
     }
 
-    /// <summary>The longest job the game offers at this Long Distance level, or null for anywhere.</summary>
+    /// <summary>
+    /// The longest job the game offers at this Long Distance level, in miles like every distance it is held against,
+    /// or null for anywhere. The table itself is kept in the game's unit (km in ETS2), as the player edits it.
+    /// </summary>
     public static double? LongDistanceLimit(OoCareer c)
     {
         var limits = c.Settings.LongDistanceLimits;
         var level = Math.Clamp(c.Profile.Skills.LongDistance, 0, OoSkills.Max);
-        return level < limits.Count ? limits[level] : null;
+        return level < limits.Count && limits[level] is { } shown ? shown / Units.For(c.Game).DistancePerMile : null;
     }
 
     /// <summary>

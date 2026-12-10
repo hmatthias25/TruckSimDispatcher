@@ -47,6 +47,15 @@ So the work is the parts Owner-Operator wrote for itself, which assume the US.
   - **the starting truck** from Core's ETS2 truck specs, not the US placeholder in `StartingTruck`;
   - **the starting balance**: the hard preset starts at the EU financial-standing minimum of €9,000, as the original plan says.
 
+  *Built 2026-12-10.* Two things differed from the above:
+  - **No starting balance was set.** Owner-Operator sets none in either game: the player reports the game bank.
+  - **Fresh ETS2 clocks are 561/2006's.** A new career started on the US 11 and 14 hours until its first status report. It now starts on the EU limits as the planner reads them (`EuHosRules.AsPlanningRules`).
+
+  Also done in this step:
+  - The home-city list takes the game (`/api/cities?game=ETS2`). It used to switch the running career's tables to ATS to read the list.
+  - A start refused part-way puts the server back on the career's own game.
+  - The opening odometer is typed in the game's unit and kept in miles. That is the convention for every figure the units sweep (step 2) touches.
+
 ### 2. Regions (medium, mechanical)
 
 Owner-Operator calls `Carriers.AtsRegionOf` directly in 33 places across 7 files: `Brokers`, `BrokerMarket`, `Calls`, `Lanes`, `LoadDesk`, `Program` and `Seasons`. It also lists the six ATS regions by hand in `Brokers.Generate` and `Seasons.Regions`.

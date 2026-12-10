@@ -23,8 +23,8 @@
       <div class="panel-head"><h2>The first screen</h2></div>
       <div class="grid2">
         <label>Game
-          <select id="st-game" disabled><option value="ATS">American Truck Simulator</option></select>
-          <span class="hint">ATS first. Euro Truck Simulator 2 follows.</span></label>
+          <select id="st-game"><option value="ATS">American Truck Simulator</option><option value="ETS2">Euro Truck Simulator 2</option></select>
+          <span class="hint">The game this career plays. It cannot change once the career has started.</span></label>
         <label>Your name<input id="st-name" placeholder="e.g. Lincoln Hawk"></label>
 
         <label class="span2">Home
@@ -43,10 +43,10 @@
             <option value="7">July</option><option value="8">August</option><option value="9">September</option>
             <option value="10">October</option><option value="11">November</option><option value="12">December</option>
           </select>
-          <span class="hint">ATS shows no month, so pick one: the holidays fall from it. Day 1 is the 1st of this month.</span></label>
+          <span class="hint"><span class="st-gamename">ATS</span> shows no month, so pick one: the holidays fall from it. Day 1 is the 1st of this month.</span></label>
 
         <label>Odometer<input id="st-odo" type="number" min="0" step="1" value="0">
-          <span class="hint">The truck's odometer in the game, so every mile is measured from the first load.</span></label>
+          <span class="hint">The truck's odometer in the game, so every <span class="st-dist">mile</span> is measured from the first load.</span></label>
         <label>Driver level<input id="st-level" type="number" min="0" value="0">
           <span class="hint">0 is fine. That is a fresh profile.</span></label>
       </div>

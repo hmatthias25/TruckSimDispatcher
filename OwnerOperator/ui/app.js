@@ -250,10 +250,19 @@ async function showStart() {
   wireFamilyEditor('stf', (f) => {
     $('st-family-hint').textContent = `Suggested promise: home every ${suggestedDays(f)} days, for 3. You can change it on the Home tab.`;
   });
-  try {
-    const cities = await api('/cities');
-    $('st-cities').innerHTML = cities.map((c) => `<option value="${esc(c.city)}, ${esc(c.state)}">`).join('');
-  } catch { /* typing still works */ }
+  // The game chosen sets the cities on offer and how the screen talks: km and countries in ETS2.
+  const pickGame = async () => {
+    const ets2 = $('st-game').value === 'ETS2';
+    document.querySelectorAll('.st-gamename').forEach((x) => { x.textContent = ets2 ? 'ETS2' : 'ATS'; });
+    document.querySelectorAll('.st-dist').forEach((x) => { x.textContent = ets2 ? 'kilometre' : 'mile'; });
+    $('st-home').placeholder = ets2 ? 'Start typing a city, e.g. Dortmund, DE' : 'Start typing a city, e.g. Kansas City, KS';
+    try {
+      const cities = await api('/cities?game=' + encodeURIComponent($('st-game').value));
+      $('st-cities').innerHTML = cities.map((c) => `<option value="${esc(c.city)}, ${esc(c.state)}">`).join('');
+    } catch { /* typing still works */ }
+  };
+  $('st-game').onchange = () => { $('st-home').value = ''; pickGame(); };
+  await pickGame();
   $('st-go').onclick = startCareer;
   // Other careers on file: this screen is for starting one, not the only way out of it.
   const others = (S.careerCount || 1) > 1;
@@ -267,7 +276,7 @@ async function showStart() {
 async function startCareer() {
   const home = $('st-home').value.split(',').map((x) => x.trim());
   const body = {
-    game: 'ATS',
+    game: $('st-game').value,
     driverName: $('st-name').value,
     homeCity: home[0] || '',
     homeState: home[1] || '',

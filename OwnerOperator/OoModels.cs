@@ -1,11 +1,12 @@
 using TruckSimDispatcher.Models;
+using TruckSimDispatcher.Services;
 
 namespace TruckSimOwnerOperator;
 
 public static class OoBuild
 {
     /// <summary>The owner/operator app's own version. The company-driver app keeps its own, in Core's Build.</summary>
-    public const string Version = "0.92";
+    public const string Version = "0.93";
 }
 
 /// <summary>
@@ -117,4 +118,8 @@ public class OoSettings
 
     public static List<double?> DefaultLongDistanceMiles() => new() { 250, 400, 650, 1000, 1600, 2500, null };
     public static List<double?> DefaultLongDistanceKm() => new() { 400, 650, 1000, 1600, 2500, 4000, null };
+
+    /// <summary>The vanilla table for the career's game, in that game's distance unit.</summary>
+    public static List<double?> DefaultLongDistanceFor(AppState s) =>
+        GameProfile.For(s).Id == GameProfile.Ets2.Id ? DefaultLongDistanceKm() : DefaultLongDistanceMiles();
 }

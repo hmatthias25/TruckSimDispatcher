@@ -126,7 +126,7 @@ public static class Calls
         var quiet = HomeLife.HolidayNow(c) != null ? 0.05m : 0m;
         // The season where the lane picks up, for the freight this broker deals in: busy gives some margin back.
         var season = Seasons.MarginBack(Seasons.Now(c, Seasons.KindOf(DispatchEngine.AssignedTrailer(c.Game)?.Type, b.Specialty),
-                                                   Carriers.AtsRegionOf(lane.PickupState)));
+                                                   Carriers.RegionOf(lane.PickupState)));
         // Poor credit pays for the risk: see Receivables.CreditPremium.
         var risk = Receivables.CreditPremium(b.Credit);
         var target = call.GamePay * (1 - b.TargetMargin - quiet + season + risk);
@@ -228,7 +228,7 @@ public static class Calls
         if (pick == null)
         {
             call.Status = "Nothing";
-            var here = Carriers.AtsRegionOf(c.Game.Status.LocationState);
+            var here = Carriers.RegionOf(c.Game.Status.LocationState);
             var line = c.Game.Board.Count == 0
                 ? Templates.NoBoard(b)
                 : !b.Regions.Contains(here)
@@ -284,7 +284,7 @@ public static class Calls
     /// </summary>
     public static LoadView? Pick(OoCareer c, Broker b, Call call, bool better = false, string where = "")
     {
-        var here = Carriers.AtsRegionOf(c.Game.Status.LocationState);
+        var here = Carriers.RegionOf(c.Game.Status.LocationState);
         if (!b.Regions.Contains(here)) return null;
 
         var runnable = LoadDesk.Evaluate(c)
@@ -602,7 +602,7 @@ public static class Calls
         if (w.Equals("out", StringComparison.OrdinalIgnoreCase))
             return !l.DestState.Equals(c.Game.Status.LocationState, StringComparison.OrdinalIgnoreCase);
         if (w.Length == 2) return l.DestState.Equals(w, StringComparison.OrdinalIgnoreCase);
-        return Carriers.AtsRegionOf(l.DestState).Equals(w, StringComparison.OrdinalIgnoreCase);
+        return Carriers.RegionOf(l.DestState).Equals(w, StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>The ask, said back: "out of California", "into Nevada", "into the Midwest". Null when it names nowhere known.</summary>
@@ -640,7 +640,7 @@ public static class Calls
             var truth = a switch
             {
                 // A thin market, unless this freight is in season there; or any market in its slow season.
-                "deadmarket" => Seasons.Now(c, Seasons.KindOf(c, load), Carriers.AtsRegionOf(load.DestState)) is var dest
+                "deadmarket" => Seasons.Now(c, Seasons.KindOf(c, load), Carriers.RegionOf(load.DestState)) is var dest
                                 && ((Markets.Find(c.Game, load.DestCity, load.DestState) is { Tier: 3 } && dest < Seasons.Busy) || dest <= Seasons.Slow),
                 "tight" => view.Feasibility.Verdict == "Tight" || view.Feasibility.SlackHours < 3,
                 "deadhead" => view.Feasibility.TotalMiles - load.LoadedMiles > 30 || Markets.Find(c.Game, load.DestCity, load.DestState) is { Tier: 3 },

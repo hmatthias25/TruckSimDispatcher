@@ -247,7 +247,7 @@ public static class BrokerMarket
     {
         var seed = Roll(c, $"new|{day}|{region}");
         var rng = new Random(seed);
-        var cities = Markets.BuiltIn.Where(x => x.HasGarage && Carriers.AtsRegionOf(x.State) == region).ToList();
+        var cities = Markets.BuiltIn.Where(x => x.HasGarage && Carriers.RegionOf(x.State) == region).ToList();
         if (cities.Count == 0) cities = Markets.BuiltIn.Where(x => x.HasGarage).ToList();
         var at = cities[rng.Next(cities.Count)];
         var taken = c.Brokers.Select(b => b.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -290,7 +290,7 @@ public static class BrokerMarket
     {
         if (region.Length == 0) return 0;
         var score = 0.0;
-        foreach (var k in c.Bookings.Where(k => Carriers.AtsRegionOf(k.Load.OriginState) == region))
+        foreach (var k in c.Bookings.Where(k => Carriers.RegionOf(k.Load.OriginState) == region))
         {
             if (k.Status == BookingStatus.Delivered)
             {
@@ -316,7 +316,7 @@ public static class BrokerMarket
     /// <summary>The region a call to this broker is about: where the truck is, if they work it, else their own.</summary>
     public static string RegionFor(OoCareer c, Broker b, string? where = null)
     {
-        var here = where ?? Carriers.AtsRegionOf(c.Game.Status.LocationState);
+        var here = where ?? Carriers.RegionOf(c.Game.Status.LocationState);
         return b.Regions.Contains(here) ? here : b.Regions.FirstOrDefault() ?? here;
     }
 
@@ -378,7 +378,7 @@ public static class BrokerMarket
             reputation = regions.Select(r =>
             {
                 var rep = Reputation(c, r);
-                var any = c.Bookings.Any(k => Carriers.AtsRegionOf(k.Load.OriginState) == r && k.Status is BookingStatus.Delivered or BookingStatus.Cancelled)
+                var any = c.Bookings.Any(k => Carriers.RegionOf(k.Load.OriginState) == r && k.Status is BookingStatus.Delivered or BookingStatus.Cancelled)
                           || c.Brokers.Any(b => b.LoadsBooked > 0 && b.Regions.Contains(r));
                 return new { region = r, score = rep, words = RepWords(rep, any) };
             }).ToList(),

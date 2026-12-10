@@ -38,14 +38,26 @@ public static class Onboarding
     {
         if (c.Started) throw new InvalidOperationException("This career has already started. Reset it to begin again.");
 
-        // ATS first, as agreed. ETS2 is wired through Core already and opens up once brokers work there.
+        // Either game (ETS2 from 0.93). Choosing it activates that game's tables, which everything below reads: the
+        // cities, the regions brokers are generated over, the units. A start refused part-way puts back the game the
+        // career on file is in, so the server is not left reading the other one's tables.
         var game = GameSetup.Normalise(r.Game) ?? GameProfile.Ats.Id;
-        if (game != GameProfile.Ats.Id)
-            throw new InvalidOperationException("Owner-Operator 0.9 runs American Truck Simulator careers. ETS2 is coming.");
+        try { StartIn(c, r, game); }
+        catch
+        {
+            GameProfile.Activate(c.Game);
+            Units.Activate(c.Game);
+            throw;
+        }
+    }
 
+    private static void StartIn(OoCareer c, StartRequest r, string game)
+    {
         var s = new AppState();
         GameSetup.Choose(s, game);
         s.Settings = GameSetup.DefaultsFor(s, null);
+        var ets2 = game == GameProfile.Ets2.Id;
+        var gameName = GameProfile.For(s).ShortName;
         // The screenshot reader and the phone both run on the player's key once there is one. A career started from
         // another one already has it, carried across (OoStore.CreateCareer).
         s.Settings.AiEnabled = true;
@@ -55,16 +67,18 @@ public static class Onboarding
         var city = (r.HomeCity ?? "").Trim();
         var state = (r.HomeState ?? "").Trim().ToUpperInvariant();
         if (city.Length == 0 || state.Length == 0)
-            throw new InvalidOperationException("Where is home? The city and state of the truck's home garage.");
+            throw new InvalidOperationException($"Where is home? The city and {(ets2 ? "country" : "state")} of the truck's home garage.");
         var market = Markets.Find(s, city, state);
         if (market == null && !Geo.Knows(city, state))
-            throw new InvalidOperationException($"{city}, {state} is not a city I know in ATS. Pick it from the list.");
+            throw new InvalidOperationException($"{city}, {state} is not a city I know in {gameName}. Pick it from the list.");
         if (market != null) { city = market.City; state = market.State; }
 
         if (r.Day < 1) throw new InvalidOperationException("The game's day number, off the clock in the game (Day 1 on a new profile).");
         var at = GameClock.FromDayTime(r.Day, r.Time)
                  ?? throw new InvalidOperationException("The game's time of day, as HH:MM.");
         if (r.Odometer < 0) throw new InvalidOperationException("The odometer cannot be negative.");
+        // Figures come in the game's own unit (km in ETS2) and are kept in miles, as Core keeps every distance.
+        var odometer = r.Odometer / Units.For(s).DistancePerMile;
 
         var preset = Presets.FirstOrDefault(p => p.Equals(r.Preset ?? "", StringComparison.OrdinalIgnoreCase)) ?? "Normal";
         var name = string.IsNullOrWhiteSpace(r.DriverName) ? "Owner-Operator" : r.DriverName.Trim();
@@ -89,7 +103,7 @@ public static class Onboarding
         s.Company.Name = name;
         s.Company.Terminals = new() { home };
 
-        var truck = StartingTruck(preset, r.Odometer);
+        var truck = ets2 ? StartingTruckEts2(preset, odometer) : StartingTruck(preset, odometer);
         s.Trucks = new() { truck };
 
         s.Driver.Name = name;
@@ -112,7 +126,7 @@ public static class Onboarding
         s.Status.LocationKind = "Garage";
         s.Status.LocationDetail = "Home garage";
         s.Status.GameTime = GameClock.Format(at);
-        s.Status.AtsOdometer = r.Odometer;
+        s.Status.AtsOdometer = odometer;
         s.Status.FuelPct = 100;
         s.Status.DutyStatus = "OffDuty";
         s.Status.Confirmed = true;
@@ -121,8 +135,12 @@ public static class Onboarding
         var power = DropHook.Ensure(s);
         s.Driver.AssignedTrailerUnit = power.Unit;
 
-        // A fresh profile starts rested.
-        var rules = s.Settings.Hos;
+        // A fresh profile starts rested, on the rules its game plans on: 561/2006 in ETS2 (9 hours, a 13-hour spread,
+        // 4:30 to a break, 56 a week), as the planner reads them. The first status report then works out the 10-hour
+        // days left this week (EuCounters.Derive).
+        var rules = GameProfile.For(s).HosRuleset == "EU561"
+            ? (s.Settings.EuHos ?? new EuHosRules()).AsPlanningRules(s.Settings.Hos)
+            : s.Settings.Hos;
         s.Hos.DriveRemaining = rules.DriveLimit;
         s.Hos.ShiftRemaining = rules.ShiftLimit;
         s.Hos.BreakRemaining = rules.DrivingBeforeBreak;
@@ -141,8 +159,8 @@ public static class Onboarding
         c.Game = s;
         c.Settings = new OoSettings
         {
-            LongDistanceLimits = OoSettings.DefaultLongDistanceMiles(),
-            CostPerMile = preset == "Easy" ? 1.55m : preset == "Hard" ? 1.85m : 1.70m,
+            LongDistanceLimits = OoSettings.DefaultLongDistanceFor(s),
+            CostPerMile = StartingCostPerMile(preset, ets2),
         };
         c.Profile = new OoProfile
         {
@@ -160,7 +178,7 @@ public static class Onboarding
                 Adr = (r.Adr ?? new()).Where(a => !string.IsNullOrWhiteSpace(a)).Select(a => a.Trim()).Distinct().ToList(),
             },
             StartedGameTime = s.Status.GameTime,
-            StartOdometer = r.Odometer,
+            StartOdometer = odometer,
         };
         c.Started = true;
         Finance.Ensure(c);
@@ -220,6 +238,46 @@ public static class Onboarding
         if (Calls.ActiveBooking(c) is { } k) throw new InvalidOperationException($"Not while {k.Number} is on the truck. Deliver it first.");
         c.Game.Driver.AssignedTrailerUnit = DropHook.Ensure(c.Game).Unit;
         OoStore.Log(c, "career", "Running power-only: the shipper's trailer, off the Freight Market.");
+    }
+
+    /// <summary>
+    /// The all-in running cost a preset starts with, per mile as every distance is kept. ATS: $1.55, $1.70 and $1.85 a
+    /// mile. ETS2: about €1.10, €1.25 and €1.40 a kilometre, a first guess for a European owner-operator to be checked
+    /// against the game's pay (the ETS2 plan, section 1). The player sets their own on the Settings tab.
+    /// </summary>
+    private static decimal StartingCostPerMile(string preset, bool ets2) => ets2
+        ? (preset == "Easy" ? 1.77m : preset == "Hard" ? 2.25m : 2.01m)
+        : (preset == "Easy" ? 1.55m : preset == "Hard" ? 1.85m : 1.70m);
+
+    /// <summary>
+    /// The ETS2 truck a preset starts with, off Core's European specs, on the same idea as ATS's: newer on Easy,
+    /// older and thirstier otherwise. Fuel and economy are kept in US gallons and mpg like every figure, and read as
+    /// litres and L/100 km on screen.
+    /// </summary>
+    private static Truck StartingTruckEts2(string preset, double odometer)
+    {
+        var spec = Ets2Data.TrucksAutomatic.First(t => preset == "Easy"
+            ? t is { Make: "DAF", Model: "XF" }
+            : t is { Make: "Mercedes-Benz", Model: "Actros" });
+        return new Truck
+        {
+            Unit = "1",
+            Make = spec.Make,
+            Model = spec.Model,
+            Year = spec.Year,
+            Engine = spec.Engine,
+            Horsepower = spec.Hp,
+            Transmission = spec.Trans,
+            TransmissionType = spec.TransType,
+            CabConfig = spec.Cab,
+            GovernedMph = spec.Governed,
+            FuelCapacityGal = spec.Fuel,
+            AvgMpg = spec.Mpg,
+            InGameGarage = true,
+            AtsOdometer = odometer,
+            Status = "InService",
+            Notes = "Your own truck. Match it to the one you bought in the game.",
+        };
     }
 
     /// <summary>

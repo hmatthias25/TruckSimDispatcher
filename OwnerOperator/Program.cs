@@ -66,12 +66,12 @@ app.MapGet("/favicon.ico", () => Results.NoContent());
 
 app.MapGet("/api/bootstrap", () => Results.Ok(Snapshot(store.Career)));
 
-/// The cities a home garage can be in: the game's own, from Core's market table.
-app.MapGet("/api/cities", () =>
+/// The cities a home garage can be in: the chosen game's own, from Core's market table. Read straight off that game's
+/// profile rather than by activating it, which used to switch a running career's tables to ATS for the asking.
+app.MapGet("/api/cities", (string? game) =>
 {
-    var s = new AppState();
-    GameProfile.Activate(s);
-    return Results.Ok(Markets.BuiltIn
+    var profile = GameProfile.For(GameSetup.Normalise(game) ?? GameProfile.Ats.Id);
+    return Results.Ok(profile.Markets
         .Where(m => m.HasGarage)
         .OrderBy(m => m.State).ThenBy(m => m.City)
         .Select(m => new { city = m.City, state = m.State, tier = m.Tier }));
@@ -215,7 +215,7 @@ app.MapPost("/api/settings", (SettingsRequest r) => Results.Ok(store.Mutate(c =>
         if (limits.Any(l => l is <= 0)) throw new InvalidOperationException("Each Long Distance limit is a distance above zero, or blank for anywhere.");
         c.Settings.LongDistanceLimits = limits;
     }
-    if (r.ResetLongDistance == true) c.Settings.LongDistanceLimits = OoSettings.DefaultLongDistanceMiles();
+    if (r.ResetLongDistance == true) c.Settings.LongDistanceLimits = OoSettings.DefaultLongDistanceFor(c.Game);
     // The key is written and never read back out: the snapshot only says whether there is one.
     if (r.AnthropicApiKey != null)
     {
@@ -766,7 +766,7 @@ static object Snapshot(OoCareer c)
                 ? HomeLife.Calendar(c, md).ToString("MMM d", System.Globalization.CultureInfo.InvariantCulture) : "",
             calendarOffset = HomeLife.CalendarOffset(c),
             month = c.Started ? Seasons.Month(c) : 1,
-            region = Carriers.AtsRegionOf(s.Status.LocationState),
+            region = Carriers.RegionOf(s.Status.LocationState),
             odometer = s.Status.AtsOdometer,
             fuelPct = s.Status.FuelPct,
         },

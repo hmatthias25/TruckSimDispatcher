@@ -103,7 +103,7 @@ public static class Lanes
 
     /// <summary>The ATS cities in a region a job out of the pickup could reach inside the lane's band, in the game's miles.</summary>
     public static int CitiesInReach(OoCareer c, string pickupCity, string pickupState, string region, double minMiles, double maxMiles) =>
-        CitiesInReach(c, pickupCity, pickupState, m => Carriers.AtsRegionOf(m.State) == region, minMiles, maxMiles);
+        CitiesInReach(c, pickupCity, pickupState, m => Carriers.RegionOf(m.State) == region, minMiles, maxMiles);
 
     /// <summary>The ATS cities a job out of the pickup could reach inside the band, of those the test lets through.</summary>
     public static int CitiesInReach(OoCareer c, string pickupCity, string pickupState, Func<MarketCity, bool> where, double minMiles, double maxMiles)
@@ -143,10 +143,10 @@ public static class Lanes
         {
             var state = lane.PickupState;
             bool Out(MarketCity m) => !m.State.Equals(state, StringComparison.OrdinalIgnoreCase);
-            if (Reach(m => Out(m) && Carriers.AtsRegionOf(m.State) == lane.DestRegion) == 0)
+            if (Reach(m => Out(m) && Carriers.RegionOf(m.State) == lane.DestRegion) == 0)
             {
                 // Nothing out of the state in the lane's region: the region where most is in reach, if any.
-                var best = Seasons.Regions.Select(r => (Region: r, N: Reach(m => Out(m) && Carriers.AtsRegionOf(m.State) == r)))
+                var best = Seasons.Regions.Select(r => (Region: r, N: Reach(m => Out(m) && Carriers.RegionOf(m.State) == r)))
                                           .OrderByDescending(x => x.N).First();
                 if (best.N == 0) { no = $"Nothing out of {Name(state)} is in reach of that run from {lane.PickupCity}. It stays as it is."; return null; }
                 lane.DestRegion = best.Region;
@@ -160,7 +160,7 @@ public static class Lanes
         {
             var code = w.ToUpperInvariant();
             if (Reach(m => m.State == code) == 0) { no = $"Nothing in {Name(code)} is in reach of that run from {lane.PickupCity}. It stays as it is."; return null; }
-            lane.DestRegion = Carriers.AtsRegionOf(code);
+            lane.DestRegion = Carriers.RegionOf(code);
             lane.LeanedFor = "";
             lane.WantState = code;
             lane.AvoidState = "";
@@ -168,7 +168,7 @@ public static class Lanes
         }
         var region = Seasons.Regions.FirstOrDefault(r => r.Equals(w, StringComparison.OrdinalIgnoreCase));
         if (region == null) { no = ""; return null; }
-        if (Reach(m => Carriers.AtsRegionOf(m.State) == region) == 0)
+        if (Reach(m => Carriers.RegionOf(m.State) == region) == 0)
         {
             no = $"Nothing in the {region} is in reach of that run from {lane.PickupCity}. It stays as it is.";
             return null;
@@ -219,7 +219,7 @@ public static class Lanes
         if (c.Calls.Any(x => x.Inbound && x.BookingContext == k.Id) || c.Lanes.Any(l => l.ForBookingId == k.Id && l.Status == "NoCall")) return null;
         if (Reach(c, k, trip) is not { } reach || reach.Hours > 36) return null;
 
-        var region = Carriers.AtsRegionOf(trip.DestState);
+        var region = Carriers.RegionOf(trip.DestState);
         var broker = c.Brokers
             .Where(b => b.Known && b.IsTrading() && b.Regions.Contains(region) && BrokerBook.NotYet(c, b) == null && b.Standing > -30)
             .OrderByDescending(b => b.Standing)
@@ -266,7 +266,7 @@ public static class Lanes
         if (GameClock.HoursBetween(h.AtHomeSinceGameTime, c.Game.Status.GameTime) is not { } hours || hours < Math.Max(0, h.HomeDays - 1) * 24) return null;
         if (GameClock.TryParse(c.Game.Status.GameTime) is not { } now) return null;
 
-        var homeRegion = Carriers.AtsRegionOf(c.Profile.HomeState);
+        var homeRegion = Carriers.RegionOf(c.Profile.HomeState);
         var broker = c.Brokers
             .Where(b => b.Known && b.IsTrading() && b.Regions.Contains(homeRegion) && BrokerBook.NotYet(c, b) == null && b.Kind == "Broker")
             .OrderBy(b => b.City.Equals(c.Profile.HomeCity, StringComparison.OrdinalIgnoreCase) ? 0 : 1)
@@ -332,8 +332,8 @@ public static class Lanes
             return new Reply(call, new BrokerReply(situation, line));
         }
         if (BrokerBook.NotYet(c, b) is { } missing) { call.Status = "NotYet"; return Say("notyet", Templates.NotYet(b, p, missing)).Out; }
-        if (!b.Regions.Contains(Carriers.AtsRegionOf(trip.DestState))) { call.Status = "Nothing"; return Say("nothing", Templates.NotMyRegion(b, trip.DestCity)).Out; }
-        if (BrokerMarket.Refuses(c, b, Carriers.AtsRegionOf(trip.DestState))) { call.Status = "Refused"; return Say("refused", Templates.Refused(b, p)).Out; }
+        if (!b.Regions.Contains(Carriers.RegionOf(trip.DestState))) { call.Status = "Nothing"; return Say("nothing", Templates.NotMyRegion(b, trip.DestCity)).Out; }
+        if (BrokerMarket.Refuses(c, b, Carriers.RegionOf(trip.DestState))) { call.Status = "Refused"; return Say("refused", Templates.Refused(b, p)).Out; }
         if (Reach(c, k, trip) is not { } reach) { call.Status = "Nothing"; return Say("nothing", Templates.NothingFits(b)).Out; }
 
         var lane = Build(c, b, k, trip, reach);
@@ -441,7 +441,7 @@ public static class Lanes
             PickupState = reach.Pickup.State,
             PickupFromGameTime = GameClock.Format(opens),
             PickupToGameTime = GameClock.Format(closes),
-            DestRegion = Carriers.AtsRegionOf(trip.DestState),
+            DestRegion = Carriers.RegionOf(trip.DestState),
             MinMiles = min,
             MaxMiles = max,
             GamePayPerMile = PayPerMile(c),
@@ -464,7 +464,7 @@ public static class Lanes
     private static void AimHome(OoCareer c, Lane lane, double limit)
     {
         if (HomeLife.Pull(c) is not { } pull) return;
-        lane.DestRegion = Carriers.AtsRegionOf(c.Profile.HomeState);
+        lane.DestRegion = Carriers.RegionOf(c.Profile.HomeState);
         if (Geo.MilesBetween(lane.PickupCity, lane.PickupState, c.Profile.HomeCity, c.Profile.HomeState) is not { } home || home > limit) return;
         lane.HomeFor = pull.Said;
         lane.HomeCity = $"{c.Profile.HomeCity}, {c.Profile.HomeState}";
@@ -490,7 +490,7 @@ public static class Lanes
                          // A lane home fits any job that ends near home; any other, the region and the band.
                          && (lane.HomeFor.Length > 0
                              ? HomeLife.NearHome(c, v.Load.DestCity, v.Load.DestState)
-                             : Carriers.AtsRegionOf(v.Load.DestState) == lane.DestRegion
+                             : Carriers.RegionOf(v.Load.DestState) == lane.DestRegion
                                && v.Load.LoadedMiles >= lane.MinMiles && v.Load.LoadedMiles <= lane.MaxMiles)
                          && v.Feasibility.Verdict != "Infeasible" && v.SkillNotes.Count == 0
                          && (lane.ShipperName.Length > 0 ? Companies.Is(c, lane.ShipperName, v.Load.Shipper)
@@ -572,7 +572,7 @@ public static class Lanes
                          && v.Load.OriginState.Equals(lane.PickupState, StringComparison.OrdinalIgnoreCase)
                          && (lane.HomeFor.Length > 0
                              ? HomeLife.NearHome(c, v.Load.DestCity, v.Load.DestState)
-                             : Carriers.AtsRegionOf(v.Load.DestState) == lane.DestRegion
+                             : Carriers.RegionOf(v.Load.DestState) == lane.DestRegion
                                && v.Load.LoadedMiles >= lane.MinMiles * (1 - DockSlack) && v.Load.LoadedMiles <= lane.MaxMiles * (1 + DockSlack))
                          && v.Feasibility.Verdict != "Infeasible" && v.SkillNotes.Count == 0
                          && (lane.ShipperName.Length > 0 ? Companies.Is(c, lane.ShipperName, v.Load.Shipper)
@@ -613,7 +613,7 @@ public static class Lanes
                             : lane.Specialty == Specialties.General || Specialties.Of(c, v.Load) == lane.Specialty))
             .OrderBy(v => lane.HomeFor.Length > 0
                 ? Geo.MilesBetween(v.Load.DestCity, v.Load.DestState, c.Profile.HomeCity, c.Profile.HomeState) ?? 9999
-                : (Wanted(lane, v.Load) ? 0 : 1) * 1000000 + (Carriers.AtsRegionOf(v.Load.DestState) == lane.DestRegion ? 0 : 1) * 100000 + Off(v.Load.LoadedMiles))
+                : (Wanted(lane, v.Load) ? 0 : 1) * 1000000 + (Carriers.RegionOf(v.Load.DestState) == lane.DestRegion ? 0 : 1) * 100000 + Off(v.Load.LoadedMiles))
             .Take(CloseCount)
             .ToList();
         return (close, close.Count > 0);
@@ -654,7 +654,7 @@ public static class Lanes
         if (here.Count == 0 || Fits(c, lane, board).Count > 0 || DockFits(c, lane, board).Count > 0) return null;
         if (AskCity(c, lane, board)) return $"Nothing at {lane.DockName} fits {lane.Number}.";
         if (lane.HomeFor.Length > 0) return $"Nothing on the {lane.PickupCity} board ends near home.";
-        var into = here.Count(v => Carriers.AtsRegionOf(v.Load.DestState) == lane.DestRegion);
+        var into = here.Count(v => Carriers.RegionOf(v.Load.DestState) == lane.DestRegion);
         var lo = here.Min(v => v.Load.LoadedMiles);
         var hi = here.Max(v => v.Load.LoadedMiles);
         return into == 0 ? $"Nothing on the {lane.PickupCity} board goes into the {lane.DestRegion}."

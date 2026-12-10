@@ -18,8 +18,21 @@ public static class Seasons
 {
     public const string Retail = "Retail", Produce = "Produce", Grain = "Grain", Building = "Building", Fuel = "Fuel";
     public static readonly string[] Kinds = { Retail, Produce, Grain, Building, Fuel };
-    public static readonly string[] Regions = { "Northwest", "West", "Plains & Southwest", "Midwest", "South", "Northeast" };
-    private static readonly HashSet<string> North = new() { "Northwest", "Midwest", "Northeast" };
+    private static readonly string[] AtsRegions = { "Northwest", "West", "Plains & Southwest", "Midwest", "South", "Northeast" };
+    private static readonly HashSet<string> AtsNorth = new() { "Northwest", "Midwest", "Northeast" };
+
+    // Core's ETS2 regions (Carriers.RegionOf), less the Middle East: ETS2 reaches it only by ferry, and whether it gets
+    // forwarders of its own is open (the ETS2 plan, open question 3). A load there still has a region; nobody is based in it.
+    private static readonly string[] Ets2Regions =
+        { "British Isles", "Benelux & France", "Central", "Nordic", "Baltic", "Eastern", "Iberia", "Italy & Balkans", "South-east" };
+    // Provisional until the European seasons are written (the ETS2 plan, step 6): where winter slows building and wants fuel.
+    private static readonly HashSet<string> Ets2North = new() { "British Isles", "Central", "Nordic", "Baltic", "Eastern" };
+
+    private static bool IsEts2 => GameProfile.Current.Id == GameProfile.Ets2.Id;
+
+    /// <summary>The regions brokers work and freight is spoken of in, for the career's game. ATS's order is fixed: the roster is generated over it.</summary>
+    public static string[] Regions => IsEts2 ? Ets2Regions : AtsRegions;
+    private static HashSet<string> North => IsEts2 ? Ets2North : AtsNorth;
 
     /// <summary>Busy at or over this, slow at or under that: said on the board and the phone.</summary>
     public const double Busy = 1.15, Slow = 0.85;
@@ -76,7 +89,7 @@ public static class Seasons
 
     /// <summary>How busy a listing's freight is out of where it loads, this month.</summary>
     public static double Of(OoCareer c, BoardLoad l) =>
-        Now(c, KindOf(c, l), Carriers.AtsRegionOf(string.IsNullOrWhiteSpace(l.OriginState) ? c.Game.Status.LocationState : l.OriginState));
+        Now(c, KindOf(c, l), Carriers.RegionOf(string.IsNullOrWhiteSpace(l.OriginState) ? c.Game.Status.LocationState : l.OriginState));
 
     /// <summary>
     /// The share of the game's pay a broker gives back in a busy month, or keeps in a slow one: 0.15 of the swing, so a peak

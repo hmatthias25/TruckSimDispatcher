@@ -27,7 +27,7 @@ public class Broker
 
     public string City { get; set; } = "";
     public string State { get; set; } = "";
-    /// <summary>The regions their freight starts in: Core's ATS regions (<c>Carriers.AtsRegionOf</c>).</summary>
+    /// <summary>The regions their freight starts in: Core's regions for the career's game (<c>Carriers.RegionOf</c>).</summary>
     public List<string> Regions { get; set; } = new();
 
     /// <summary>The share of the shipper's rate they aim to keep, and the least they will keep. 0.25 = 25%.</summary>
@@ -143,8 +143,8 @@ public static class BrokerBook
     {
         var seed = Stable($"{c.Profile.HomeCity}|{c.Profile.HomeState}|{c.Profile.StartedGameTime}");
         var rng = new Random(seed);
-        var homeRegion = Carriers.AtsRegionOf(c.Profile.HomeState);
-        var regions = new[] { "Northwest", "West", "Plains & Southwest", "Midwest", "South", "Northeast" };
+        var homeRegion = Carriers.RegionOf(c.Profile.HomeState);
+        var regions = Seasons.Regions;
         var cities = Markets.BuiltIn.Where(m => m.HasGarage).ToList();
         var names = First.SelectMany(f => Second.Select(sec => $"{f} {sec}")).OrderBy(_ => rng.Next()).ToList();
         // One of each name: two "Beth"s on the same desk list reads as a mistake.
@@ -153,7 +153,7 @@ public static class BrokerBook
 
         Broker Make(string region, string tier)
         {
-            var inRegion = cities.Where(m => Carriers.AtsRegionOf(m.State) == region).ToList();
+            var inRegion = cities.Where(m => Carriers.RegionOf(m.State) == region).ToList();
             var at = region == homeRegion && tier == BrokerTiers.Starter && list.Count(b => b.Tier == BrokerTiers.Starter && b.Regions.Contains(homeRegion)) == 0
                 ? cities.FirstOrDefault(m => m.City.Equals(c.Profile.HomeCity, StringComparison.OrdinalIgnoreCase) && m.State == c.Profile.HomeState)
                 : null;
@@ -217,7 +217,7 @@ public static class BrokerBook
         {
             var firm = AtsCompanies.Find(firmName);
             if (firm == null) continue;
-            var firmRegions = firm.States.Select(Carriers.AtsRegionOf).Where(r => r.Length > 0 && r != "Other").Distinct().ToList();
+            var firmRegions = firm.States.Select(Carriers.RegionOf).Where(r => r.Length > 0 && r != "Other").Distinct().ToList();
             var hq = cities.FirstOrDefault(m => firm.States.Contains(m.State)) ?? cities[0];
             list.Add(new Broker
             {
@@ -252,7 +252,7 @@ public static class BrokerBook
     public static List<Broker> Refresh(OoCareer c)
     {
         var joined = new List<Broker>();
-        var reached = c.Game.Discovered.Select(d => Carriers.AtsRegionOf(d.State)).ToHashSet();
+        var reached = c.Game.Discovered.Select(d => Carriers.RegionOf(d.State)).ToHashSet();
         foreach (var b in c.Brokers.Where(b => !b.Known && b.IsTrading() && b.Regions.Any(reached.Contains)))
         {
             b.Known = true;
@@ -324,7 +324,7 @@ public static class BrokerBook
     {
         var trading = b.IsTrading();
         var notYet = trading ? NotYet(c, b) : null;
-        var here = Carriers.AtsRegionOf(c.Game.Status.LocationState);
+        var here = Carriers.RegionOf(c.Game.Status.LocationState);
         return new
         {
             b.Id, b.Name, b.Rep, b.Tier, b.Specialty, b.Kind, b.City, b.State, b.Regions,
