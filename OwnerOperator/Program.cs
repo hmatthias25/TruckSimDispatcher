@@ -576,6 +576,21 @@ app.MapPost("/api/transfers/{id}/done", (string id) => Results.Ok(store.Mutate(c
 })));
 
 /// The Friday report read: the popup closes, and the news stays on the Brokers tab.
+app.MapPost("/api/exchange/bid", (ExchangeBidRequest r) => Results.Ok(store.Mutate(c =>
+{
+    RequireStarted(c);
+    var p = Exchange.Bid(c, r.PostingId, r.Amount, r.Arguments);
+    return new { posting = p.Id, answerGameTime = p.AnswerGameTime, snapshot = Snapshot(c) };
+})));
+
+app.MapPost("/api/exchange/subscribe", (ExchangeSubscribeRequest r) => Results.Ok(store.Mutate(c =>
+{
+    RequireStarted(c);
+    var said = Exchange.Subscribe(c, r.On);
+    Exchange.Sync(c);
+    return new { said, snapshot = Snapshot(c) };
+})));
+
 app.MapPost("/api/brokers/news/seen", () => Results.Ok(store.Mutate(c =>
 {
     BrokerMarket.MarkSeen(c);
@@ -603,6 +618,7 @@ if (Environment.GetEnvironmentVariable("TSO_TEST") == "1")
         if (!string.IsNullOrWhiteSpace(r.Personality)) b.Personality = r.Personality;
         if (r.DaysToPay is > 0) b.DaysToPay = r.DaysToPay.Value;
         if (r.Open == true) { b.RequiresLoads = 0; b.RequiresDays = 0; b.RequiresOnTimePct = 0; }
+        if (r.Standing is { } standing) b.Standing = standing;
         return Snapshot(c);
     })));
 if (Environment.GetEnvironmentVariable("TSO_TEST") == "1")
@@ -847,6 +863,7 @@ static object Snapshot(OoCareer c)
         aiPhone = PhoneAi.Available(c),
         invoices = c.Invoices.AsEnumerable().Reverse().Take(30),
         // What a factor would charge for each unpaid invoice: the credit's fee, more on long terms.
+        exchange = Exchange.View(c),
         factorFees = c.Invoices.Where(i => i.Status is "Open" or "Overdue").ToDictionary(i => i.Id, i => Receivables.FactorFeePct(i)),
         transfers = c.Transfers.Where(t => t.Status == "Pending").Concat(c.Transfers.Where(t => t.Status == "Done").Reverse().Take(15)),
         notYoursInGameBank = Ledger.NotYoursInGameBank(c),
@@ -955,7 +972,9 @@ record HandBackRequest(string? Why, bool? GameLost = null);
 record TrailerRequest(string? Type, string? GameId, int? Year);
 record TakeLaneRequest(string? LoadId);
 record TestHomeRequest(double Score, bool? ClearDates = null);
-record TestBrokerRequest(string Id, string? Credit, string? Personality, int? DaysToPay = null, bool? Open = null);
+record ExchangeBidRequest(string PostingId, decimal Amount, List<string>? Arguments);
+record ExchangeSubscribeRequest(bool On);
+record TestBrokerRequest(string Id, string? Credit, string? Personality, int? DaysToPay = null, bool? Open = null, int? Standing = null);
 record TestMarketRequest(string Target, string Kind);
 record TestCheckRequest(int Week, decimal Reported, decimal MovedIn, decimal Gap);
 record BankRequest(decimal Balance, decimal MovedIn = 0);

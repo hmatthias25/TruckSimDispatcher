@@ -98,7 +98,7 @@ The phone game stays as it is: the same tiers, personalities, negotiation rules,
 - **Kept as is:**
   - **"Broker holding":** it's the name of the account in the Companion App, not a word on the phone.
   - **"Detention" and "quick pay":** both are understood in European English. Changing them would touch the money screens for no gain.
-- **Who rings when is deferred to step 5.** Until the exchange exists, starter forwarders are the only freight a new ETS2 career has. Moving them off the phone now would leave a new career with nothing. Step 5 makes the switch: starter freight goes to the exchange, and forwarders ring from Established.
+- **Who rings when is deferred to step 5.** Until the exchange exists, starter forwarders are the only freight a new ETS2 career has. Moving them off the phone now would leave a new career with nothing. Step 5 makes the switch: starter freight goes to the exchange, and forwarders ring from Established. *(Done in step 5: see the exchange's build notes.)*
 - **Tests:** `oo-ets2-forwarders` (15 checks) covers:
   - names in the country's words, with no US ones;
   - German reps in Germany, one name to a desk;
@@ -142,6 +142,45 @@ A Timocom/Trans.eu-style board where forwarders post jobs and carriers bid.
 **On screen.** An **Exchange** tab beside the board. It shows the postings, with Owner-Operator's own profit ranking for each (profit per day, the empty run included). It also lists open bids and their answers, won and lost.
 
 **What it is not.** It never invents jobs the game is not showing. One board per load, as the original plan says, so the exchange is the board seen through forwarders, not a second source of freight.
+
+*Built 2026-12-10* (`OwnerOperator/Exchange.cs`, Exchange tab). As built:
+- **Postings:**
+  - Each job on the board is posted by a trading forwarder who works the region it loads in and deals in its trade. The choice is seeded on the job.
+  - The price is the game's pay less that forwarder's phone margin plus 4 more points, adjusted for the holiday, season and credit as a call is. It's always under the game's pay.
+  - A job is keyed on what it is (cargo, origin, destination, pay) and the game day. Read in again, it gets the same price and the same hidden winning price. A job you've lost isn't posted to you again that day.
+  - Open postings go when their job leaves the board. Bids out and answers stay.
+- **The winning price:**
+  - It starts at 0.98 of the posted price.
+  - Destination market: 4% more for a thin one, 2% less for a strong one.
+  - Origin market: 2% more for a strong one, 3% less for a thin one.
+  - Season: up to 3% more in a busy month.
+  - Pickup: 3% more if the listing goes within 3 hours.
+  - Record: up to 3% more for a clean one; on-time misses and claims (2% each, up to 6%) take it down.
+  - Seeded noise of plus or minus 5%.
+  - It's capped at the game's pay and never sent to the page.
+- **Bids:**
+  - One bid per posting, with no load booked and home life not at the bottom.
+  - The load must be within your skills and not infeasible, and no bid can go over the game's pay.
+  - Over the posted price needs a reason, checked as on the phone: each true reason, up to two, lets the bid through at 2% more.
+  - The answer comes in 20 to 90 minutes of game time, or 10 to 30 if the listing goes within 2 hours. It's seeded on the job.
+- **Answers:**
+  - `Exchange.Advance` runs in `OoStore.CatchUp`, so any report that moves the clock past an answer settles it.
+  - A win books the load through `Calls.BookLoad`, now shared with the phone, as a phone booking would: board cleared, the forwarder's terms, detention, the run opened.
+  - Any booking withdraws every other bid out.
+- **Subscription:**
+  - An ETS2 career starts subscribed (`Exchange.Begin`), with €180 a month as `Bills.Exchange`. It's part of the bills total, so the cost factor counts it, and the bills form can't overwrite it.
+  - Cancelling withdraws open postings and leaves bids out and booked loads alone. You can subscribe again at any time.
+- **Who rings when:**
+  - In ETS2 a starter forwarder takes no calls. Ringing one gets "We put all our loads on the exchange…".
+  - The directory says "Posts on the exchange; takes no calls", and a starter never rings with a lane, because `NotYet` gives a reason.
+  - The phone opens at Established, on that tier's record bar.
+- **On the page:**
+  - An Exchange tab shows in ETS2 only. It lists the postings, ranked by your profit per day, with the forwarder, credit, terms, posted price, your profit at that price and the plan's verdict.
+  - It also shows bids out with their answer times, the last answers, and subscribe and cancel buttons.
+  - A bid opens a small form: the price, plus tick boxes for reasons.
+  - The Brokers tab's guide in ETS2 points at the exchange.
+  - The tab shows a count of bids out.
+- **Tests:** `oo-ets2-exchange` (31 checks). The step 3 and 4 suites now phone established forwarders opened up for the test, with a new `standing` on `/api/test/broker` so they don't refuse at random.
 
 ### 5. Getting paid (small to medium)
 

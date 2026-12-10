@@ -38,6 +38,8 @@ public class OoCareer
     public HomeLifeState HomeLife { get; set; } = new();
     public GameBankState GameBank { get; set; } = new();
     public List<Lane> Lanes { get; set; } = new();
+    /// <summary>The freight exchange, ETS2 only. See <see cref="TruckSimOwnerOperator.Exchange"/>.</summary>
+    public ExchangeState Exchange { get; set; } = new();
     /// <summary>
     /// The calendar month Day 1 falls in: chosen on the first screen, 1 (January) on a career from before it, which is what
     /// those careers have always had. The game counts days and shows no month; the app's calendar is laid over the days from

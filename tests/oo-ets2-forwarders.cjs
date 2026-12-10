@@ -62,8 +62,12 @@ const ATS_SHIPPERS = ['Wallbert', 'Shop Town', 'Plaster & Sons', 'Taylor Constru
     { cargo: 'Tyres', destCity: 'Bremen', destState: 'DE', loadedMiles: 150, gameRevenue: 980, deadlineHours: 30 },
   ];
   S = (await api('/board/add-many', 'POST', board)).snapshot;
-  const starters = S.directory.filter((b) => b.tier === 'Starter' && b.takesYou && b.kind !== 'Shipper');
-  ok('starter forwarders take a new operator', starters.length >= 2, `${starters.length}`);
+  // Starter forwarders only post on the exchange in ETS2 (step 5): the phone is for the bigger firms, opened up here.
+  const est = S.directory.filter((b) => b.tier === 'Established' && b.kind !== 'Shipper' && b.specialty === 'General').slice(0, 2);
+  // Standing 30: a forwarder who knows you never gives the day's freight to someone else (BrokerMarket.RefusalPct).
+  for (const e of est) S = await api('/test/broker', 'POST', { id: e.id, open: true, standing: 30 });
+  const starters = S.directory.filter((b) => est.some((e) => e.id === b.id) && b.takesYou);
+  ok('two forwarders opened to a new operator', starters.length >= 2, `${starters.length}`);
   let r = await api('/calls', 'POST', { brokerId: starters[0].id });
   let call = r.call;
   ok('an offer, in euros', call.status === 'Open' && /€/.test(call.turns[0].text) && !/\$/.test(call.turns[0].text), call.turns[0].text);

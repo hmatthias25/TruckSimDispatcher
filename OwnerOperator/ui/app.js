@@ -360,7 +360,7 @@ async function startCareer() {
 
 // ---------------------------------------------------------------- app shell
 
-const TABS = [['board', 'Board'], ['active', 'Active Load'], ['brokers', () => BRSC()], ['money', 'Money'], ['finance', 'Financial health'], ['home', 'Home'], ['settings', 'Settings'], ['log', 'Log']];
+const TABS = [['board', 'Board'], ['exchange', 'Exchange'], ['active', 'Active Load'], ['brokers', () => BRSC()], ['money', 'Money'], ['finance', 'Financial health'], ['home', 'Home'], ['settings', 'Settings'], ['log', 'Log']];
 
 function showApp() {
   $('boot').classList.add('hidden');
@@ -386,11 +386,12 @@ function render() {
     stat('Can spend', S.gameBank.allowedToSpend == null ? '--' : money(S.gameBank.allowedToSpend), S.gameBank.notYours > 0 ? 'warn' : '') +
     stat('Home life', `${S.home.score} ${S.home.band}`, S.home.score >= 70 ? 'ok' : S.home.score >= 40 ? 'warn' : 'bad');
   phoneAlert();
-  $('tabs').innerHTML = TABS.map(([id, name]) => `<button class="${id === tab ? 'on' : ''}" data-tab="${id}">${typeof name === 'function' ? name() : name}</button>`).join('');
+  $('tabs').innerHTML = TABS.filter(([id]) => id !== 'exchange' || (S.exchange && S.exchange.applies)).map(([id, name]) => `<button class="${id === tab ? 'on' : ''}" data-tab="${id}">${typeof name === 'function' ? name() : name}</button>`).join('');
   $('tabs').querySelectorAll('button').forEach((b) => b.onclick = () => { tab = b.dataset.tab; render(); });
-  const views = { board: boardView, active: activeView, brokers: brokersView, money: moneyView, finance: financeView, home: homeView, settings: settingsView, log: logView };
+  if (tab === 'exchange' && !(S.exchange && S.exchange.applies)) tab = 'board';
+  const views = { board: boardView, exchange: exchangeView, active: activeView, brokers: brokersView, money: moneyView, finance: financeView, home: homeView, settings: settingsView, log: logView };
   $('view').innerHTML = homeBanner() + views[tab]();
-  ({ board: wireBoard, active: wireActive, brokers: wireBrokers, money: wireMoney, finance: wireFinance, home: wireHome, settings: wireSettings, log: () => {} })[tab]();
+  ({ board: wireBoard, exchange: wireExchange, active: wireActive, brokers: wireBrokers, money: wireMoney, finance: wireFinance, home: wireHome, settings: wireSettings, log: () => {} })[tab]();
   wireHomeBanner();
   document.querySelectorAll('[data-goto]').forEach((a) => a.onclick = (e) => { e.preventDefault(); tab = a.dataset.goto; render(); });
   const at = $('tabs').querySelector('[data-tab=active]');
@@ -404,8 +405,81 @@ function render() {
   if (S.mondayCheck && ft) ft.innerHTML += ' <span class="pip amber">1</span>';
   maybeAskCheck();
   maybeShowNews();
+  const xt = $('tabs').querySelector('[data-tab=exchange]');
+  if (xt && S.exchange && (S.exchange.waiting || []).length) xt.innerHTML += ` <span class="pip amber">${S.exchange.waiting.length}</span>`;
   const brt = $('tabs').querySelector('[data-tab=brokers]');
   if (brt && ((S.market && S.market.unseen) || []).length) brt.innerHTML += ' <span class="pip amber">!</span>';
+}
+
+// ---------------------------------------------------------------- the freight exchange (ETS2)
+
+const BID_REASONS = [['deadhead', 'I run empty to get there'], ['deadMarket', 'It ends in a dead market'], ['tight', 'The window is tight'], ['record', 'My record']];
+
+/** The exchange: the board as forwarders posted it, one bid to a posting, answered after some game time. */
+function exchangeView() {
+  const x = S.exchange || {};
+  if (!x.subscribed) return `<div class="panel"><div class="panel-head"><h2>Freight exchange</h2></div>
+    <p>Not subscribed. On the exchange, forwarders post every job on the board you read in, and you send a price for the ones you want.
+      It costs ${money0(x.fee)} a month, paid with your other monthly bills.</p>
+    <div class="row-actions"><button class="btn primary" id="ex-sub">Subscribe</button></div></div>`;
+  const row = (p) => `<tr>
+      <td><b>${esc(p.load.cargo)}</b><div class="hint">${esc(p.load.trailerType || '')}</div></td>
+      <td>${esc(p.load.destCity)}, ${esc(p.load.destState)}<div class="hint">${dist(p.miles)}</div></td>
+      <td>${esc(p.brokerName)} ${badge(p.credit === 'A' ? 'ok' : p.credit === 'B' ? 'info' : p.credit === 'C' ? 'warn' : 'bad', p.credit)}
+        <div class="hint" title="${esc(p.payment)}">pays net ${p.daysToPay}</div></td>
+      <td class="money">${money0(p.price)}<div class="hint">the game pays ${money0(p.gamePay)}</div></td>
+      <td class="money">${money0(p.net)}<div class="hint">${money0(p.netPerDay)} a day</div></td>
+      <td>${p.verdict ? badge(p.verdict === 'Feasible' ? 'ok' : p.verdict === 'Tight' ? 'warn' : 'bad', p.verdict) : ''}
+        ${(p.skillNotes || []).length ? `<div class="hint">${esc(p.skillNotes.join('; '))}</div>` : ''}</td>
+      <td>${p.verdict !== 'Infeasible' && !(p.skillNotes || []).length && !S.booking
+        ? `<button class="btn tiny primary" data-bid="${esc(p.id)}">Bid</button>` : ''}</td></tr>`;
+  const open = x.open || [];
+  const waiting = x.waiting || [];
+  const answered = x.answered || [];
+  return `<div class="panel"><div class="panel-head"><h2>Freight exchange</h2>
+      <span class="sub">${open.length} posted where you are; ${money0(x.fee)} a month</span><div class="spacer"></div>
+      <button class="btn tiny ghost" id="ex-unsub">Cancel subscription</button></div>
+    <p class="hint">Every job on the board you read in, as a forwarder posted it. Send one price to a posting: at the posted price,
+      under it to beat other carriers, or over it with a reason. The answer comes in 20 to 90 minutes of game time and shows the
+      next time you report the time. Won, it is booked as a phone booking is; take the job in the game then.
+      Your profit is at the posted price after your running cost.</p>
+    ${open.length ? `<div class="tablewrap"><table class="grid"><thead><tr><th>Load</th><th>To</th><th>${BRC()}</th><th>Posted</th>
+      <th>You keep</th><th>Plan</th><th></th></tr></thead><tbody>${open.map(row).join('')}</tbody></table></div>`
+      : `<div class="empty">Nothing posted. Read in the board where you are (on the Board tab) and its jobs are posted here.</div>`}
+    ${S.booking ? `<p class="hint">You are on a load: bid for the next one when this one is delivered.</p>` : ''}</div>
+  ${waiting.length ? `<div class="panel"><div class="panel-head"><h2>Bids out</h2></div>
+    ${waiting.map((p) => `<p><b>${money0(p.bid)}</b> to ${esc(p.brokerName)} for ${esc(p.load.cargo)} to ${esc(p.load.destCity)}
+      (posted ${money0(p.price)}). <span class="hint">Answer by ${esc(gt(p.answerGameTime))}.</span></p>`).join('')}</div>` : ''}
+  ${answered.length ? `<div class="panel"><div class="panel-head"><h2>Answers</h2></div>
+    ${answered.map((p) => `<p>${badge(p.status === 'Won' ? 'ok' : p.status === 'Lost' ? 'bad' : 'info', p.status)}
+      ${esc(p.load.cargo)} to ${esc(p.load.destCity)}, bid ${money0(p.bid)} (posted ${money0(p.price)}). <span class="hint">${esc(p.said)}</span></p>`).join('')}</div>` : ''}`;
+}
+
+function wireExchange() {
+  const sub = async (on) => {
+    try { const r = await api('/exchange/subscribe', 'POST', { on }); S = r.snapshot; toast(r.said); render(); } catch (e) { toast(e.message, 'bad'); }
+  };
+  if ($('ex-sub')) $('ex-sub').onclick = () => sub(true);
+  if ($('ex-unsub')) $('ex-unsub').onclick = () => { if (confirm('Cancel the exchange subscription? Bids out still get their answer.')) sub(false); };
+  document.querySelectorAll('[data-bid]').forEach((b) => b.onclick = () => {
+    const p = (S.exchange.open || []).find((x) => x.id === b.dataset.bid);
+    if (!p) return;
+    modal(`<div class="panel-head"><h2>Bid: ${esc(p.load.cargo)} to ${esc(p.load.destCity)}</h2><div class="spacer"></div>
+        <button class="btn tiny ghost" data-close>Cancel</button></div>
+      <p>${esc(p.brokerName)} posted it at <b>${money0(p.price)}</b>. One bid: under the posted price beats more carriers;
+        over it needs a reason, and only a true one helps.</p>
+      <label>Your price (${esc(SYM())})<input id="bd-amt" type="number" min="1" step="5" value="${Math.round(p.price)}"></label>
+      <div id="bd-why">${BID_REASONS.map(([k, w]) => `<label class="check"><input type="checkbox" value="${k}"> ${esc(w)}</label>`).join('')}</div>
+      <div class="row-actions"><button class="btn primary" id="bd-go">Send the bid</button></div>`);
+    $('bd-go').onclick = async () => {
+      const amount = Number($('bd-amt').value);
+      const args = [...document.querySelectorAll('#bd-why input:checked')].map((i) => i.value);
+      try {
+        const r = await api('/exchange/bid', 'POST', { postingId: p.id, amount, arguments: args });
+        S = r.snapshot; closeModal(); toast(`Bid sent. Answer by ${gt(r.answerGameTime)}.`); render();
+      } catch (e) { toast(e.message, 'bad'); }
+    };
+  });
 }
 
 // ---------------------------------------------------------------- the phone, wherever you are in the app
@@ -456,9 +530,12 @@ function firstLoadWalkthrough() {
         : `<b>In the game</b>, at your home garage in ${esc(S.profile.homeCity)}, open the <b>Freight Market</b> and
         take a screenshot of the board. With no trailer of your own it is the Freight Market, not the Cargo Market.`)}
       ${li(2, '<b>Paste every page of it below</b> (Ctrl+V for each), press <b>Make them a board</b>, check what was read, and add it.')}
-      ${li(3, `<b>Call a starter ${BR()}</b> on the <a href="#" class="lnk" data-goto="brokers">${BRSC()}</a> tab. The ${BR()} reads the board
-        and makes the offer: which job, and at what rate. New ${EU() ? 'operators' : 'authorities'} get the leftovers.`)}
-      ${li(4, `<b>Negotiate, take it, or try another ${BR()}.</b> The ranked board below is your own view of what is really on offer.`)}
+      ${EU() ? li(3, `<b>Bid on the <a href="#" class="lnk" data-goto="exchange">Exchange</a> tab.</b> Every job here is posted there by a
+        ${BR()}: send a price, and the answer comes in game time. The bigger ${BRS()} take your calls once your record is built.`)
+      : li(3, `<b>Call a starter ${BR()}</b> on the <a href="#" class="lnk" data-goto="brokers">${BRSC()}</a> tab. The ${BR()} reads the board
+        and makes the offer: which job, and at what rate. New authorities get the leftovers.`)}
+      ${EU() ? li(4, `<b>Won, take the job in the game.</b> Lost, bid on another. The ranked board below is your own view of what is really on offer.`)
+      : li(4, `<b>Negotiate, take it, or try another ${BR()}.</b> The ranked board below is your own view of what is really on offer.`)}
       ${li(5, '<b>Take that job in the game</b>, at the rate you booked.')}
     </ol></div>`;
 }
@@ -1805,7 +1882,7 @@ function factorHtml(f) {
       are spread over the ${DUW()} you actually drove, so a busy month costs less per ${DU1()}.${held}</p>
     <div class="grid4">${box('truckPayment', 'Truck payment')}${box('insurance', 'Insurance')}${box('maintenance', 'Maintenance')}${box('other', 'Other (living, phone...)')}</div>
     <div class="row-actions"><button class="btn primary" id="bl-save">Save bills</button>
-      <span class="hint">${money(f.factor.billsTotal)} a month</span></div>
+      <span class="hint">${money(f.factor.billsTotal)} a month${b.exchange ? `, with the freight exchange's ${money0(b.exchange)}` : ''}</span></div>
     ${f.factor.history.length ? `<h3 class="sect">Each Monday</h3><div class="tablewrap"><table class="grid"><thead><tr>
         <th>Checked</th><th>${DU()}</th><th>Fuel + other</th><th>Bills</th><th>Factor</th></tr></thead>
       <tbody>${f.factor.history.map((h) => `<tr><td>${esc(gt(h.gameTime))}</td><td>${num(distN(h.miles))} in ${h.days} d</td>

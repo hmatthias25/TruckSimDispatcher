@@ -192,6 +192,13 @@ public static class Calls
                 ? $"{b.Name} went bankrupt. The number is disconnected."
                 : $"{b.Name} has closed its doors. Nobody answers, though they still pay what they owe.");
         if (Open(c) is { } open) open.Status = "Declined";
+        // ETS2: a starter forwarder posts on the exchange and takes no calls. Calls are earned. See Exchange.
+        if (Exchange.OnlyOnExchange(b))
+        {
+            var ex = new Call { BrokerId = b.Id, StartedGameTime = c.Game.Status.GameTime, Status = "Exchange" };
+            c.Calls.Add(ex);
+            return Say(c, ex, b, new BrokerReply("exchange", Templates.OnTheExchange(b)));
+        }
         // Mid-run, a call is about the next load: a lane out of where the run ends, not this board.
         if (ActiveBooking(c) != null) return Lanes.Ask(c, b);
 
@@ -713,15 +720,29 @@ public static class Calls
             return Say(c, call, b, new BrokerReply("booked", line));
         }
         var load = call.Load!;
+        var booking = BookLoad(c, b, load, call.GamePay, rate, call.Id,
+            $"booked with {b.Name}: {load.Cargo} to {load.DestCity}, {load.DestState} at {Units.Money(rate)} (the game pays {Units.Money(call.GamePay)}).");
+        call.Status = "Booked";
+        call.BookingId = booking.Id;
+        call.Offer = rate;
+        return Say(c, call, b, new BrokerReply("booked", line));
+    }
+
+    /// <summary>
+    /// A load booked with a broker, by phone or won on the exchange: the booking, its run on Core's log, and the board
+    /// done with. Every bid still out on the exchange is withdrawn: the truck is taken.
+    /// </summary>
+    public static Booking BookLoad(OoCareer c, Broker b, BoardLoad load, decimal gamePay, decimal rate, string callId, string logged)
+    {
         var booking = new Booking
         {
             Number = $"OO-{c.NextBookingNumber++:000}",
             BrokerId = b.Id,
             BrokerName = b.Name,
-            CallId = call.Id,
+            CallId = callId,
             Load = load,
             Rate = rate,
-            GamePay = call.GamePay,
+            GamePay = gamePay,
             QuickPay = false,
             QuickPayFeePct = 0,
             // Detention is on every rate con; quick pay is chosen on the invoice. Neither is negotiated.
@@ -732,16 +753,14 @@ public static class Calls
         };
         c.Bookings.Add(booking);
         Run.Open(c, booking);
-        call.Status = "Booked";
-        call.BookingId = booking.Id;
-        call.Offer = rate;
         b.LoadsBooked++;
         b.Standing = Math.Min(100, b.Standing + 2);
         Learn(b);
         // Booked: the board is done with. It was this city's market at this hour, and the next one is read where the load ends.
         c.Game.Board.Clear();
-        OoStore.Log(c, "broker", $"{booking.Number} booked with {b.Name}: {load.Cargo} to {load.DestCity}, {load.DestState} at {Units.Money(rate)} (the game pays {Units.Money(call.GamePay)}).", booking.Number);
-        return Say(c, call, b, new BrokerReply("booked", line));
+        Exchange.Booked(c);
+        OoStore.Log(c, "broker", $"{booking.Number} {logged}", booking.Number);
+        return booking;
     }
 
     private static (Call, BrokerReply) HangUp(OoCareer c, Broker b, Personality p, Call call)

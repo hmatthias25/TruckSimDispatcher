@@ -58,11 +58,13 @@ async function haul(day, daysToPay) {
   head('3. The record says licence');
   const premium = S.directory.find((b) => b.tier === 'Premium' && b.kind !== 'Shipper');
   ok('what a premium forwarder wants, in days with your licence', /days with your licence/.test(premium.notYet || ''), premium.notYet);
-  const starter = S.directory.find((b) => b.tier === 'Starter' && b.takesYou);
-  ok('a starter takes new operators', /Takes new operators/.test(starter.requirement || JSON.stringify(starter)), starter.requirement);
+  const starter = S.directory.find((b) => b.tier === 'Starter' && b.kind !== 'Shipper');
+  ok('a starter posts on the exchange and takes no calls', /exchange/.test(starter.requirement || ''), starter.requirement);
 
   head('4. Factoring costs more on long terms');
-  broker = starter;
+  // Booked by phone with a forwarder opened up for it: the exchange has its own suite.
+  broker = S.directory.find((b) => b.tier === 'Established' && b.kind !== 'Shipper' && b.specialty === 'General');
+  S = await api('/test/broker', 'POST', { id: broker.id, open: true, standing: 30 });
   const fees = {};
   let day = 3;
   for (const net of [30, 60, 90]) {

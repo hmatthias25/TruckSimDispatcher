@@ -87,7 +87,9 @@ public class Bills
     public decimal Insurance { get; set; }
     public decimal Maintenance { get; set; }
     public decimal Other { get; set; }
-    public decimal Total => TruckPayment + Insurance + Maintenance + Other;
+    /// <summary>The freight exchange's subscription, ETS2 only: set by subscribing, not typed in. See <see cref="Exchange"/>.</summary>
+    public decimal Exchange { get; set; }
+    public decimal Total => TruckPayment + Insurance + Maintenance + Other + Exchange;
 }
 
 /// <summary>
@@ -372,6 +374,8 @@ public static class Finance
     public static void SetBills(OoCareer c, Bills b)
     {
         if (b.TruckPayment < 0 || b.Insurance < 0 || b.Maintenance < 0 || b.Other < 0) throw new InvalidOperationException("Monthly amounts, none below zero.");
+        // The exchange's fee is the subscription's, whatever the form sent.
+        b.Exchange = c.Finance.Bills.Exchange;
         c.Finance.Bills = b;
         OoStore.Log(c, "money", $"Monthly bills: {Units.Money(b.Total)} (truck {Units.Money(b.TruckPayment)}, insurance {Units.Money(b.Insurance)}, " +
                                 $"maintenance {Units.Money(b.Maintenance)}, other {Units.Money(b.Other)}). In the cost factor from the next Monday check.");

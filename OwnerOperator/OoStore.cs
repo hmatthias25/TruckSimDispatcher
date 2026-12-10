@@ -247,8 +247,10 @@ public class OoStore
     {
         if (!c.Started) return;
         Ledger.Advance(c);
+        Exchange.Advance(c);
         HomeLife.Catch(c);
         Lanes.ExpireDock(c);
+        Exchange.Sync(c);
     }
 
     public void Mutate(Action<OoCareer> action) => Mutate<object?>(c => { action(c); return null; });

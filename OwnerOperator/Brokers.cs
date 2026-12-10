@@ -281,6 +281,7 @@ public static class BrokerBook
     /// <summary>Why this broker will not take you on yet, or null when they will.</summary>
     public static string? NotYet(OoCareer c, Broker b)
     {
+        if (Exchange.OnlyOnExchange(b)) return "posts its loads on the exchange only: bid there";
         var r = Record(c);
         var missing = new List<string>();
         if (r.DaysWithAuthority < b.RequiresDays) missing.Add($"{b.RequiresDays} days with your {Words.Authority} (you have {r.DaysWithAuthority})");
@@ -292,6 +293,7 @@ public static class BrokerBook
     }
 
     public static string Requirement(Broker b) =>
+        Exchange.OnlyOnExchange(b) ? "Posts on the exchange; takes no calls" :
         (b.RequiresLoads == 0 && b.RequiresDays == 0
             ? $"Takes {Words.NewAuthorities}"
             : $"Wants {b.RequiresDays} days, {b.RequiresLoads} loads, {b.RequiresOnTimePct:0}% on time")

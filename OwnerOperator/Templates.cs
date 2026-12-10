@@ -177,6 +177,10 @@ public static class Templates
         ("OldHand", "Sorry, I gave today's loads to drivers I've known for years. Try somebody else."),
         ("", $"Sorry, I gave out my loads to more experienced drivers. Try another {Words.Broker}."));
 
+    /// <summary>ETS2: a starter forwarder, rung up. They post everything on the exchange.</summary>
+    public static string OnTheExchange(Broker b) =>
+        Hello(b) + " We put all our loads on the exchange. Send a price there, same as everyone. Once you've a record, ring the bigger firms.";
+
     public static string NoBoard(Broker b) => Hello(b) + " Send me what's on the board where you are and I'll see what I can do.";
 
     public static string NotMyRegion(Broker b, string city) =>

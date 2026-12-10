@@ -186,6 +186,8 @@ public static class Onboarding
         // The broker roster, fixed for the career, and the directory: the brokers who work home.
         c.Brokers = BrokerBook.Generate(c);
         BrokerBook.Refresh(c);
+        // ETS2: a new operator starts on the freight exchange, subscribed. See Exchange.
+        if (Seasons.IsEts2) Exchange.Begin(c);
         // The month Day 1 falls in, before anything is scheduled off the calendar.
         c.StartMonth = r.StartMonth is >= 1 and <= 12 ? r.StartMonth.Value : 1;
         HomeLife.Begin(c);
