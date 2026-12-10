@@ -587,6 +587,10 @@ public static class HomeLife
     public static void SetPromise(OoCareer c, int everyDays, int homeDays)
     {
         if (everyDays < 5 || everyDays > 42) throw new InvalidOperationException("Home every 5 to 42 days.");
+        // ETS2: the Mobility Package brings a driver home at least every four weeks, and where the promise and the law
+        // disagree the law wins (the ETS2 plan, section 7).
+        if (MobilityPackage.Applies(c.Game) && everyDays > MobilityPackage.HomeCeilingDays)
+            throw new InvalidOperationException($"EU law brings a driver home at least every {MobilityPackage.HomeCeilingDays} days (four weeks). Home every 5 to {MobilityPackage.HomeCeilingDays} days.");
         if (homeDays < 1 || homeDays > 10) throw new InvalidOperationException("Home for 1 to 10 days.");
         var h = c.HomeLife;
         if (h.EveryDays == everyDays && h.HomeDays == homeDays) return;

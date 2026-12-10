@@ -492,7 +492,7 @@ public static class Lanes
                              ? HomeLife.NearHome(c, v.Load.DestCity, v.Load.DestState)
                              : Carriers.RegionOf(v.Load.DestState) == lane.DestRegion
                                && v.Load.LoadedMiles >= lane.MinMiles && v.Load.LoadedMiles <= lane.MaxMiles)
-                         && v.Feasibility.Verdict != "Infeasible" && v.SkillNotes.Count == 0
+                         && v.Runnable
                          && (lane.ShipperName.Length > 0 ? Companies.Is(c, lane.ShipperName, v.Load.Shipper)
                              : lane.Specialty == Specialties.General || Specialties.Of(c, v.Load) == lane.Specialty))
              // The dock the truck is at first: no empty miles to it. Then the nearest the booked distance.
@@ -574,7 +574,7 @@ public static class Lanes
                              ? HomeLife.NearHome(c, v.Load.DestCity, v.Load.DestState)
                              : Carriers.RegionOf(v.Load.DestState) == lane.DestRegion
                                && v.Load.LoadedMiles >= lane.MinMiles * (1 - DockSlack) && v.Load.LoadedMiles <= lane.MaxMiles * (1 + DockSlack))
-                         && v.Feasibility.Verdict != "Infeasible" && v.SkillNotes.Count == 0
+                         && v.Runnable
                          && (lane.ShipperName.Length > 0 ? Companies.Is(c, lane.ShipperName, v.Load.Shipper)
                              : lane.Specialty == Specialties.General || Specialties.Of(c, v.Load) == lane.Specialty))
              .OrderBy(v => Math.Abs(v.Load.LoadedMiles - lane.MidMiles))
@@ -608,7 +608,7 @@ public static class Lanes
         var close = board
             .Where(v => v.Load.OriginCity.Equals(lane.PickupCity, StringComparison.OrdinalIgnoreCase)
                         && v.Load.OriginState.Equals(lane.PickupState, StringComparison.OrdinalIgnoreCase)
-                        && v.Feasibility.Verdict != "Infeasible" && v.SkillNotes.Count == 0
+                        && v.Runnable
                         && (lane.ShipperName.Length > 0 ? Companies.Is(c, lane.ShipperName, v.Load.Shipper)
                             : lane.Specialty == Specialties.General || Specialties.Of(c, v.Load) == lane.Specialty))
             .OrderBy(v => lane.HomeFor.Length > 0

@@ -275,6 +275,24 @@ As built:
 - Show the remaining cabotage on the Exchange tab and the board (`Cabotage.View`), as the Dispatcher does.
 - The 8-week return-the-truck rule: the European Court annulled it on 4 October 2024 (see the Dispatcher plan's sources). Follow whatever Core does now; do not add it separately.
 
+*Built 2026-12-10.* As built:
+- **The check didn't hold.** Owner-Operator ranks the board through `LoadPlanner.Plan` in `LoadDesk.View`, not `DispatchEngine.Evaluate`, so cabotage was never checked.
+  - `LoadDesk.View` now calls `Cabotage.Check`. A refusal goes in a new `LoadView.Refusals`; an allowed cabotage load gets the note "load 1 of 3…".
+  - A new `LoadView.Runnable` (makeable, within the skills, lawful) replaces the four separate filters in `Calls.Pick` and `Lanes`. No forwarder offers a refused load, and `Exchange.Bid` refuses it with the law's words.
+  - The board shows a red "cabotage: not allowed" badge. The exchange marks the posting and shows no Bid button.
+- **Recording:** `Run.Close` calls `Cabotage.Record` after the trip is delivered, as `TripService` does. An international delivery abroad opens the period, each domestic load abroad spends one, and a delivery home ends it.
+- **Shown:** the snapshot carries `cabotage` (`Cabotage.View`; null in ATS). The board and the Exchange tab show it in a line, with any countries on their four days off.
+- **Returning the truck:** Core has no 8-week rule (it was annulled), so nothing was added.
+- **The driver's four weeks** (moved here from section 7):
+  - In ETS2 the home promise can't be set past `MobilityPackage.HomeCeilingDays` (28). A start asking for more is capped.
+  - The page's field stops at 28 and says why.
+  - ATS keeps 5 to 42.
+- **Tests:** `oo-ets2-cabotage` (14 checks) covers:
+  - a French domestic load refused before any international delivery, on the board and the exchange;
+  - Dortmund to Paris opening the period;
+  - three French loads counted, then the fourth refused while a load out is fine;
+  - 28 days kept and 35 refused in ETS2, and both allowed in ATS with no cabotage.
+
 ### 9. Units and wording sweep (medium, mechanical)
 
 - In the C#: about 30 places write `$`, "a mile", "/mi" or "per mile" directly. Route them through `Units`.

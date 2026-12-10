@@ -295,7 +295,7 @@ public static class Calls
         if (!b.Regions.Contains(here)) return null;
 
         var runnable = LoadDesk.Evaluate(c)
-            .Where(v => v.Feasibility.Verdict != "Infeasible" && v.SkillNotes.Count == 0)
+            .Where(v => v.Runnable)
             .Where(v => Offers(c, b, v.Load))
             .OrderBy(v => v.NetPerDay)
             .ToList();

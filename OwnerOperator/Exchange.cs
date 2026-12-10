@@ -185,6 +185,7 @@ public static class Exchange
         var load = c.Game.Board.FirstOrDefault(l => l.Id == p.LoadId) ?? throw new InvalidOperationException("That job is no longer on the board.");
         var view = LoadDesk.View(c, load, DispatchEngine.AssignedTruck(c.Game), DispatchEngine.AssignedTrailer(c.Game));
         if (view.SkillNotes.Count > 0) throw new InvalidOperationException($"Not one for you: {string.Join("; ", view.SkillNotes)}.");
+        if (view.Refusals.Count > 0) throw new InvalidOperationException(string.Join(" ", view.Refusals));
         if (view.Feasibility.Verdict == "Infeasible") throw new InvalidOperationException("The plan cannot make that one: it would not be delivered in time.");
         if (amount <= 0) throw new InvalidOperationException("A price, above nothing.");
         if (amount > Math.Floor(p.GamePay)) throw new InvalidOperationException($"More than the job pays: no forwarder takes {Units.Money(amount)} for it.");
@@ -273,7 +274,7 @@ public static class Exchange
                 p.BidGameTime, p.AnswerGameTime, p.AnsweredGameTime, p.BookingId, p.Said,
                 credit = b?.Credit ?? "", payment = b == null ? "" : BrokerBook.CreditSays(b.Credit), daysToPay = b?.DaysToPay ?? 0,
                 verdict = v?.Feasibility.Verdict ?? "", rank = v?.Rank ?? 0, miles = v?.Miles ?? p.Load.LoadedMiles,
-                cost, net = at - cost, netPerDay = Math.Round((at - cost) / (decimal)days, 2), skillNotes = v?.SkillNotes ?? new(),
+                cost, net = at - cost, netPerDay = Math.Round((at - cost) / (decimal)days, 2), skillNotes = (v?.SkillNotes ?? new()).Concat(v?.Refusals ?? new()).ToList(),
             };
         }
         return new

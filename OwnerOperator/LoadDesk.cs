@@ -21,6 +21,10 @@ public class LoadView
 
     /// <summary>Things about the driver's skills and this load. The game should not have listed it if one applies.</summary>
     public List<string> SkillNotes { get; set; } = new();
+    /// <summary>Why the law forbids it: cabotage, on an ETS2 career. Nobody offers it and it cannot be bid on.</summary>
+    public List<string> Refusals { get; set; } = new();
+    /// <summary>One a broker may offer and the player may book: makeable, within the skills, and lawful.</summary>
+    public bool Runnable => Feasibility.Verdict != "Infeasible" && SkillNotes.Count == 0 && Refusals.Count == 0;
     public List<string> Notes { get; set; } = new();
     public int Rank { get; set; }
     /// <summary>The trade the listing belongs to, which decides which specialists will book it.</summary>
@@ -81,6 +85,11 @@ public static class LoadDesk
         };
         v.SkillNotes.AddRange(SkillNotes(c, load));
         v.Notes.AddRange(e.Cons);
+        // Cabotage, on an ETS2 career: a domestic load inside a foreign country only within the truck's period there, as
+        // the Dispatcher refuses it. Said either way. See Core's Cabotage; recorded at close-out by Run.Close.
+        var cabotage = Cabotage.Check(s, load);
+        if (cabotage.Refusal is { } unlawful) v.Refusals.Add(unlawful);
+        else if (cabotage.Note is { } note) v.Notes.Add(note);
 
         // Home, once it is close to due: which loads head there and which take the truck away.
         if (!HomeLife.AtHome(c) && c.HomeLife.LeftHomeGameTime.Length > 0

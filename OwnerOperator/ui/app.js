@@ -415,6 +415,14 @@ function render() {
 
 const BID_REASONS = [['deadhead', 'I run empty to get there'], ['deadMarket', 'It ends in a dead market'], ['tight', 'The window is tight'], ['record', 'My record']];
 
+/** ETS2: the truck's cabotage period and the countries on their days off, in a line. Nothing in ATS or with none open. */
+function cabotageLine() {
+  const c = S.cabotage;
+  if (!c || (!c.note && !(c.cooling || []).length)) return '';
+  const cool = (c.cooling || []).map((x) => `${esc(x.name)} until ${esc(gt(x.until))}`).join(', ');
+  return `<p class="hint">${c.note ? esc(c.note) : ''}${cool ? ` No cabotage on its days off: ${cool}.` : ''}</p>`;
+}
+
 /** The exchange: the board as forwarders posted it, one bid to a posting, answered after some game time. */
 function exchangeView() {
   const x = S.exchange || {};
@@ -443,6 +451,7 @@ function exchangeView() {
       under it to beat other carriers, or over it with a reason. The answer comes in 20 to 90 minutes of game time and shows the
       next time you report the time. Won, it is booked as a phone booking is; take the job in the game then.
       Your profit is at the posted price after your running cost.</p>
+    ${cabotageLine()}
     ${open.length ? `<div class="tablewrap"><table class="grid"><thead><tr><th>Load</th><th>To</th><th>${BRC()}</th><th>Posted</th>
       <th>You keep</th><th>Plan</th><th></th></tr></thead><tbody>${open.map(row).join('')}</tbody></table></div>`
       : `<div class="empty">Nothing posted. Read in the board where you are (on the Board tab) and its jobs are posted here.</div>`}
@@ -678,6 +687,7 @@ function boardView() {
     <div class="panel">
       <div class="panel-head"><h2>The board, ranked</h2><span class="sub">${loads.length} load(s) at ${esc(S.status.city)}</span>
         <span class="spacer"></span>${loads.length ? '<button class="btn tiny ghost" id="bd-clear">Clear</button>' : ''}</div>
+      ${cabotageLine()}
       ${loads.length ? loads.map(loadCard).join('') : '<div class="empty">Nothing on the board yet.</div>'}
     </div>`;
 }
@@ -685,12 +695,13 @@ function boardView() {
 function loadCard(v) {
   const f = v.feasibility, l = v.load;
   const verdict = f.verdict === 'Feasible' ? 'ok' : f.verdict === 'Tight' ? 'warn' : 'bad';
-  const notes = [...(v.skillNotes || []), ...(f.blockers || []), ...(f.warnings || []), ...(v.notes || [])];
+  const notes = [...(v.refusals || []), ...(v.skillNotes || []), ...(f.blockers || []), ...(f.warnings || []), ...(v.notes || [])];
   return `<div class="loadcard">
     <div class="loadcard-head">
       <span class="badge mute">#${v.rank}</span>
       <b>${esc(l.cargo)}</b> to <b>${esc(l.destCity)}, ${esc(l.destState)}</b>
       <span class="badge ${verdict}">${esc(f.verdict)}</span>
+      ${(v.refusals || []).length ? badge('bad', 'cabotage: not allowed') : ''}
       ${(S.cantMake || []).includes(l.id) ? '<span class="badge mute">you couldn\'t make it</span>' : ''}
       ${v.trade && v.trade !== 'General' ? `<span class="badge info">${esc(v.trade)}</span>` : ''}
       ${l.atLocation ? badge('info', 'at this dock') : ''}
@@ -2133,7 +2144,7 @@ function homeView() {
       ${h.recent.length ? `<p class="hint">${h.recent.map((d) => `Day ${d.day}, ${esc(d.title)}: ${d.status === 'Made' ? 'made it' : 'missed'}`).join(' · ')}</p>` : ''}</div>
     <div class="panel"><div class="panel-head"><h2>Your promise</h2></div>
       <div class="grid2">
-        <label>Home every (days)<input id="hp-every" type="number" min="5" max="42" value="${h.everyDays}"></label>
+        <label>Home every (days)${EU() ? " <span class=\"hint\">(EU law: 28 at most)</span>" : ""}<input id="hp-every" type="number" min="5" max="${EU() ? 28 : 42}" value="${h.everyDays}"></label>
         <label>For (days)<input id="hp-for" type="number" min="1" max="10" value="${h.homeDays}"></label>
       </div>
       <p class="hint">Change it if you need to, but not every week: each change costs a little.

@@ -386,6 +386,9 @@ public static class Run
         trip.ClosedUtc = DateTime.UtcNow.ToString("o");
         foreach (var leg in RoadLearning.RecordTrip(s, trip))
             audit.ServiceFindings.Add($"Driven distance recorded: {leg}. That road is planned on it from now on.");
+        // The truck's cabotage, on an ETS2 career, as the company-driver app's close-out counts it: an international
+        // delivery abroad opens a period, a domestic load abroad spends one, a delivery home ends it.
+        Cabotage.Record(s, trip);
 
         // ---- the truck, the clock and the clocks, carried across the dock exactly as the company-driver app does
         if (r.Odometer is { } odo) s.Status.AtsOdometer = odo;

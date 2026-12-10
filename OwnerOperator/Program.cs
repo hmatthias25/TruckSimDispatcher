@@ -864,6 +864,8 @@ static object Snapshot(OoCareer c)
         invoices = c.Invoices.AsEnumerable().Reverse().Take(30),
         // What a factor would charge for each unpaid invoice: the credit's fee, more on long terms.
         exchange = Exchange.View(c),
+        // ETS2: the truck's cabotage period, what is left of it, and the countries on their days off. Null in ATS.
+        cabotage = c.Started ? Cabotage.View(s) : null,
         factorFees = c.Invoices.Where(i => i.Status is "Open" or "Overdue").ToDictionary(i => i.Id, i => Receivables.FactorFeePct(i)),
         transfers = c.Transfers.Where(t => t.Status == "Pending").Concat(c.Transfers.Where(t => t.Status == "Done").Reverse().Take(15)),
         notYoursInGameBank = Ledger.NotYoursInGameBank(c),

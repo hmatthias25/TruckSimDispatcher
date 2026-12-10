@@ -199,6 +199,8 @@ public static class Onboarding
         };
         HomeLife.SetFamily(c, family);
         c.HomeLife.EveryDays = r.EveryDays is >= 5 and <= 42 ? r.EveryDays.Value : HomeLife.SuggestedEveryDays(family);
+        // ETS2: never past the Mobility Package's four weeks.
+        c.HomeLife.EveryDays = MobilityPackage.CapInterval(s, c.HomeLife.EveryDays);
 
         OoStore.Log(c, "career", $"{name} starts out of {city}, {state}: {preset} preset, power-only, Long Distance {c.Profile.Skills.LongDistance}.");
     }
