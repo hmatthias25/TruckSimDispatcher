@@ -545,17 +545,28 @@ app.MapPost("/api/onboarding/hire", (HireRequest req) => Results.Ok(store.Mutate
     s.Status.DutyStatus = "OffDuty";
     s.Status.FuelPct = 100;
 
-    // Fresh driver starts a clean cycle.
+    // Fresh driver starts a clean cycle, on the rules its game plans on. ETS2 is 561/2006: a fresh week with both
+    // 10-hour days, a 13-hour spread, 4:30 to the break and 56 hours of the week. Before this an ETS2 hire started on
+    // the US 11, 14 and 70 until the first status report put them right.
+    var eu = Restart.IsEu(s);
+    var euR = s.Settings.EuHos ?? new EuHosRules();
+    var fresh = eu ? euR.AsPlanningRules(s.Settings.Hos) : s.Settings.Hos;
     s.Hos = new HosSnapshot
     {
-        DriveRemaining = s.Settings.Hos.DriveLimit,
-        ShiftRemaining = s.Settings.Hos.ShiftLimit,
-        BreakRemaining = s.Settings.Hos.DrivingBeforeBreak,
-        CycleRemaining = s.Settings.Hos.CycleLimit,
+        DriveRemaining = eu ? euR.ExtendedDailyDriving : fresh.DriveLimit,
+        ShiftRemaining = fresh.ShiftLimit,
+        BreakRemaining = fresh.DrivingBeforeBreak,
+        CycleRemaining = fresh.CycleLimit,
         AsOfGameTime = s.Status.GameTime,
         Source = "Orientation — full clocks",
         UpdatedUtc = DateTime.UtcNow.ToString("o")
     };
+    // The week's counters as a first status line would set them: nothing driven yet, so today may be a 10-hour day.
+    if (eu && GameClock.TryParse(s.Status.GameTime) is { } hiredAt)
+    {
+        EuCounters.Derive(s, hiredAt, 0, null, report: false);
+        if (s.Hos.EuDailyLimit > 0) s.Hos.DriveRemaining = Math.Min(s.Hos.DriveRemaining, s.Hos.EuDailyLimit);
+    }
 
     LedgerService.Post(s, LedgerService.Operating, 0, "Opening",
         $"Driver {s.Driver.Name} onboarded as {s.Driver.RankTitle}.");
