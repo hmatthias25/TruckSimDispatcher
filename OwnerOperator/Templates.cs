@@ -51,8 +51,8 @@ public static class Templates
         $"Hey, it's {b.Rep} at {b.Name.TrimEnd('.')}. Saw you're heading into {l.PickupCity}. I've got freight out of there from " +
         $"{GameClock.Pretty(l.PickupFromGameTime)}, " +
         (l.HomeFor.Length > 0 ? $"and it goes home to {l.HomeCity}: I hear {l.HomeFor}. "
-         : l.LeanedFor.Length > 0 ? $"going into the {l.DestRegion}, about {Units.Distance(l.MidMiles)}: {l.LeanedFor} is running out of there right now, so you'll land where the next one is. "
-         : $"going into the {l.DestRegion}, about {Units.Distance(l.MidMiles)}. ") +
+         : l.LeanedFor.Length > 0 ? $"going into {Seasons.The(l.DestRegion)}, about {Units.Distance(l.MidMiles)}: {l.LeanedFor} is running out of there right now, so you'll land where the next one is. "
+         : $"going into {Seasons.The(l.DestRegion)}, about {Units.Distance(l.MidMiles)}. ") +
         Pick(p,
             ("Grinder", $"{M(offer)}. That's the rate."),
             ("Friend", $"I can do {M(offer)} for you. Want it?"),
@@ -81,10 +81,10 @@ public static class Templates
 
     /// <summary>A lane, asked to go somewhere: the broker will look for it at the pickup, and says plainly it may not be there.</summary>
     public static string LaneGoing(Broker b, Personality p, string words, Lane lane, decimal offer) => Pick(p,
-        ("Corporate", $"Noted: a load {words} out of {lane.PickupCity}, into the {lane.DestRegion}. If the board there has none, " +
+        ("Corporate", $"Noted: a load {words} out of {lane.PickupCity}, into {Seasons.The(lane.DestRegion)}. If the board there has none, " +
                       $"you may take any load that fits the lane. {M(offer)}."),
         ("", $"{Cap(words)}, got it. When you're in {lane.PickupCity}, I'll put you on one that goes {words} if the board has it, " +
-             $"into the {lane.DestRegion}. If it hasn't, it's whatever fits, and you can still run it. Same money: {M(offer)}."));
+             $"into {Seasons.The(lane.DestRegion)}. If it hasn't, it's whatever fits, and you can still run it. Same money: {M(offer)}."));
 
     private static string Cap(string s) => s.Length == 0 ? s : char.ToUpperInvariant(s[0]) + s[1..];
 
@@ -184,7 +184,7 @@ public static class Templates
     public static string NoBoard(Broker b) => Hello(b) + " Send me what's on the board where you are and I'll see what I can do.";
 
     public static string NotMyRegion(Broker b, string city) =>
-        Hello(b) + $" I don't have anything out of {city}. My freight's in the {string.Join(" and ", b.Regions)}.";
+        Hello(b) + $" I don't have anything out of {city}. My freight's in {string.Join(" and ", b.Regions.Select(Seasons.The))}.";
 
     public static string NothingFits(Broker b) => Hello(b) + " Nothing on that board I can put you on. Try me after your next load.";
 
@@ -213,7 +213,7 @@ public static class Templates
         "decline" => "I'll pass.",
         "better" => "Anything better?",
         "where" => m.Where.Equals("out", StringComparison.OrdinalIgnoreCase) ? $"Anything that gets me out of this {Words.State}?"
-                   : $"Anything going to {(m.Where.Length == 2 ? m.Where.ToUpperInvariant() : "the " + m.Where)}?",
+                   : $"Anything going to {(m.Where.Length == 2 ? m.Where.ToUpperInvariant() : Seasons.The(m.Where))}?",
         "toolate" => "I can't get there in time.",
         "terms" => m.Term == "quickpay" ? "Can you do quick pay?" : "What about detention?",
         "counter" => $"I need {(m.Amount is { } a ? M(a) : "more")}." +

@@ -619,7 +619,7 @@ public static class Calls
         string StateName(string code) => MapCoverage.All.FirstOrDefault(r => r.Code.Equals(code, StringComparison.OrdinalIgnoreCase))?.Name ?? code;
         if (w.Equals("out", StringComparison.OrdinalIgnoreCase)) return $"out of {StateName(c.Game.Status.LocationState)}";
         if (w.Length == 2) return MapCoverage.All.Any(r => r.Code.Equals(w, StringComparison.OrdinalIgnoreCase)) ? $"into {StateName(w)}" : null;
-        return Seasons.Regions.FirstOrDefault(r => r.Equals(w, StringComparison.OrdinalIgnoreCase)) is { } region ? $"into the {region}" : null;
+        return Seasons.Regions.FirstOrDefault(r => r.Equals(w, StringComparison.OrdinalIgnoreCase)) is { } region ? $"into {Seasons.The(region)}" : null;
     }
 
     /// <summary>
@@ -715,7 +715,7 @@ public static class Calls
             b.Standing = Math.Min(100, b.Standing + 2);
             Learn(b);
             OoStore.Log(c, "broker", $"{lane.Number} booked with {b.Name}: pick up in {lane.PickupCity}, {lane.PickupState} from " +
-                                     $"{GameClock.Pretty(lane.PickupFromGameTime)}, into the {lane.DestRegion}, {Units.Dist(lane.MinMiles):N0}-{Units.Distance(lane.MaxMiles)}, " +
+                                     $"{GameClock.Pretty(lane.PickupFromGameTime)}, into {Seasons.The(lane.DestRegion)}, {Units.Dist(lane.MinMiles):N0}-{Units.Distance(lane.MaxMiles)}, " +
                                      $"{Units.PerDistance(lane.RatePerMile)}.", lane.Number);
             return Say(c, call, b, new BrokerReply("booked", line));
         }

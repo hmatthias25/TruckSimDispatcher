@@ -392,7 +392,8 @@ public static class HomeLife
         foreach (var y in new[] { year, year + 1 })
             foreach (var (day, title) in new[]
                      {
-                         (ThanksgivingDay(c, y), "Thanksgiving"),
+                         // ETS2: Easter in Thanksgiving's place (the ETS2 plan, section 7).
+                         Seasons.IsEts2 ? (EasterDay(c, y), "Easter") : (ThanksgivingDay(c, y), "Thanksgiving"),
                          (GameDay(c, new DateTime(y, 12, 25)), "Christmas"),
                          (GameDay(c, new DateTime(y + 1, 1, 1)), "New Year's Day"),
                      })
@@ -413,6 +414,21 @@ public static class HomeLife
         var d = GameDay(c, new DateTime(year, 11, 1));
         while (((d % 7) + 7) % 7 != 4) d++;
         return d + 21;
+    }
+
+    /// <summary>
+    /// Easter Sunday's game day in a calendar year: the western date (the Gregorian computus), moved to the nearest Sunday
+    /// on the app's own weekdays, as Thanksgiving is kept on the Thursday the app shows.
+    /// </summary>
+    public static int EasterDay(OoCareer c, int year)
+    {
+        int a = year % 19, b = year / 100, cc = year % 100, d = b / 4, e = b % 4, f = (b + 8) / 25, g = (b - f + 1) / 3;
+        int h = (19 * a + b - d - g + 15) % 30, i = cc / 4, k = cc % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = (a + 11 * h + 22 * l) / 451;
+        var month = (h + l - 7 * m + 114) / 31;
+        var day = (h + l - 7 * m + 114) % 31 + 1;
+        var gd = GameDay(c, new DateTime(year, month, day));
+        var wd = ((gd % 7) + 7) % 7; // 0 is the app's Sunday (Day 1 is a Monday)
+        return wd == 0 ? gd : wd <= 3 ? gd - wd : gd + (7 - wd);
     }
 
     /// <summary>Days the career's calendar runs ahead of the game's count: none for a January start, 59 for March.</summary>
@@ -521,8 +537,17 @@ public static class HomeLife
     {
         var day = GameClock.DayOf(at.Date);
         var d = Calendar(c, at.Date);
-        var thanksgiving = ThanksgivingDay(c, d.Year);
-        if (day >= thanksgiving - 1 && day <= thanksgiving + 3) return "Thanksgiving";
+        if (Seasons.IsEts2)
+        {
+            // Good Friday to Easter Monday.
+            var easter = EasterDay(c, d.Year);
+            if (day >= easter - 2 && day <= easter + 1) return "Easter";
+        }
+        else
+        {
+            var thanksgiving = ThanksgivingDay(c, d.Year);
+            if (day >= thanksgiving - 1 && day <= thanksgiving + 3) return "Thanksgiving";
+        }
         if (d.Month == 12 && d.Day >= 22) return d.Day >= 30 ? "New Year" : "Christmas";
         if (d.Month == 1 && d.Day <= 2) return "New Year";
         return null;

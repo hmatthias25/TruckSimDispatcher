@@ -25,8 +25,10 @@ public static class Seasons
     // forwarders of its own is open (the ETS2 plan, open question 3). A load there still has a region; nobody is based in it.
     public static readonly string[] Ets2RegionList =
         { "British Isles", "Benelux & France", "Central", "Nordic", "Baltic", "Eastern", "Iberia", "Italy & Balkans", "South-east" };
-    // Provisional until the European seasons are written (the ETS2 plan, step 6): where winter slows building and wants fuel.
+    // Where winter wants heating fuel.
     private static readonly HashSet<string> Ets2North = new() { "British Isles", "Central", "Nordic", "Baltic", "Eastern" };
+    // Where factories close for much of August: France, Italy and Spain. Freight for the shops, sites and pumps goes soft.
+    private static readonly HashSet<string> Ets2August = new() { "Benelux & France", "Italy & Balkans", "Iberia" };
 
     internal static bool IsEts2 => GameProfile.Current.Id == GameProfile.Ets2.Id;
 
@@ -51,8 +53,61 @@ public static class Seasons
         return Retail;
     }
 
-    /// <summary>How busy a kind of freight is in a region in a month (1 to 12).</summary>
-    public static double Index(string kind, string region, int month)
+    /// <summary>A region as said in a sentence: "the Midwest"; in Europe "central Europe", "Iberia", "the Baltic states".</summary>
+    public static string The(string region) => !IsEts2 ? $"the {region}" : region switch
+    {
+        "British Isles" => "the British Isles",
+        "Benelux & France" => "Benelux and France",
+        "Central" => "central Europe",
+        "Nordic" => "the Nordic countries",
+        "Baltic" => "the Baltic states",
+        "Eastern" => "eastern Europe",
+        "Italy & Balkans" => "Italy and the Balkans",
+        "South-east" => "south-east Europe",
+        "Middle East" => "the Middle East",
+        _ => region,
+    };
+
+    /// <summary>How busy a kind of freight is in a region in a month (1 to 12): the career's game's own seasons.</summary>
+    public static double Index(string kind, string region, int month) => IsEts2 ? Ets2Index(kind, region, month) : AtsIndex(kind, region, month);
+
+    /// <summary>
+    /// Europe's freight year, first guesses to be tuned by playing (the ETS2 plan, section 6): Spanish winter vegetables
+    /// north from November to May, and Italian, Spanish and south-eastern summer fruit from June to September; the grain
+    /// harvest July to September in the east, the centre and France; building down in the Nordic and Baltic winter; the
+    /// Christmas retail peak October to December and a soft January and February; heating fuel in the northern winter; and
+    /// the August shutdown in France, Italy and Spain, when freight for the shops, sites and pumps goes soft.
+    /// </summary>
+    public static double Ets2Index(string kind, string region, int month)
+    {
+        var m = Math.Clamp(month, 1, 12) - 1;
+        double[] curve = kind switch
+        {
+            Retail => new[] { 0.85, 0.85, 0.95, 1.0, 1.0, 1.0, 1.0, 1.0, 1.05, 1.15, 1.2, 1.2 },
+            Produce => region switch
+            {
+                "Iberia" => new[] { 1.25, 1.25, 1.2, 1.15, 1.1, 1.1, 1.1, 1.05, 1.05, 0.95, 1.15, 1.25 },
+                "Italy & Balkans" or "South-east" or "Middle East" => new[] { 0.9, 0.9, 0.95, 1.0, 1.05, 1.15, 1.2, 1.2, 1.15, 1.0, 0.9, 0.9 },
+                _ => new[] { 0.9, 0.9, 0.95, 1.0, 1.0, 1.05, 1.05, 1.05, 1.05, 1.0, 0.95, 0.9 },
+            },
+            Grain => region is "Eastern" or "Central" or "Benelux & France"
+                ? new[] { 0.95, 0.95, 0.95, 1.0, 1.0, 1.0, 1.15, 1.25, 1.2, 1.05, 1.0, 0.95 }
+                : new[] { 0.95, 0.95, 0.95, 1.0, 1.0, 1.0, 1.0, 1.05, 1.05, 1.0, 1.0, 0.95 },
+            Building => region is "Nordic" or "Baltic"
+                ? new[] { 0.7, 0.7, 0.85, 1.05, 1.15, 1.15, 1.15, 1.15, 1.1, 1.0, 0.85, 0.7 }
+                : new[] { 0.95, 0.95, 1.0, 1.05, 1.05, 1.05, 1.05, 1.05, 1.05, 1.0, 1.0, 0.95 },
+            Fuel => Ets2North.Contains(region)
+                ? new[] { 1.15, 1.15, 1.05, 1.0, 0.95, 0.95, 0.95, 0.95, 1.0, 1.05, 1.1, 1.15 }
+                : new[] { 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0 },
+            _ => new[] { 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0 },
+        };
+        var v = curve[m];
+        // The August shutdown: the farms and orchards keep going, everything else waits for September.
+        if (m == 7 && Ets2August.Contains(region) && kind is Retail or Building or Fuel) v = Math.Round(Math.Min(v, 1.0) * 0.85, 2);
+        return v;
+    }
+
+    private static double AtsIndex(string kind, string region, int month)
     {
         var m = Math.Clamp(month, 1, 12) - 1;
         double[] curve = kind switch
@@ -111,8 +166,8 @@ public static class Seasons
 
     /// <summary>What a busy or slow month means, in a line, or null when it is an ordinary one.</summary>
     public static string? Says(string kind, string region, double index) =>
-        index >= Busy ? $"Busy season for {Words(kind)} out of the {region}: {TruckSimOwnerOperator.Words.Brokers} keep less of it."
-        : index <= Slow ? $"Slow season for {Words(kind)} out of the {region}: {TruckSimOwnerOperator.Words.Brokers} keep more of it."
+        index >= Busy ? $"Busy season for {Words(kind)} out of {Seasons.The(region)}: {TruckSimOwnerOperator.Words.Brokers} keep less of it."
+        : index <= Slow ? $"Slow season for {Words(kind)} out of {Seasons.The(region)}: {TruckSimOwnerOperator.Words.Brokers} keep more of it."
         : null;
 
     /// <summary>The broker, on the season, after an offer.</summary>

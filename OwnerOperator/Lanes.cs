@@ -170,14 +170,14 @@ public static class Lanes
         if (region == null) { no = ""; return null; }
         if (Reach(m => Carriers.RegionOf(m.State) == region) == 0)
         {
-            no = $"Nothing in the {region} is in reach of that run from {lane.PickupCity}. It stays as it is.";
+            no = $"Nothing in {Seasons.The(region)} is in reach of that run from {lane.PickupCity}. It stays as it is.";
             return null;
         }
         if (region != lane.DestRegion) lane.LeanedFor = "";
         lane.DestRegion = region;
         lane.WantState = "";
         lane.AvoidState = "";
-        return $"into the {region}";
+        return $"into {Seasons.The(region)}";
     }
 
     /// <summary>A region needs at least this many cities in reach before a lane leans into it: fewer, and nothing may fit at the pickup.</summary>
@@ -657,8 +657,8 @@ public static class Lanes
         var into = here.Count(v => Carriers.RegionOf(v.Load.DestState) == lane.DestRegion);
         var lo = here.Min(v => v.Load.LoadedMiles);
         var hi = here.Max(v => v.Load.LoadedMiles);
-        return into == 0 ? $"Nothing on the {lane.PickupCity} board goes into the {lane.DestRegion}."
-            : $"Nothing on the {lane.PickupCity} board runs {Units.Dist(lane.MinMiles):N0}-{Units.Distance(lane.MaxMiles)} into the {lane.DestRegion}: " +
+        return into == 0 ? $"Nothing on the {lane.PickupCity} board goes into {Seasons.The(lane.DestRegion)}."
+            : $"Nothing on the {lane.PickupCity} board runs {Units.Dist(lane.MinMiles):N0}-{Units.Distance(lane.MaxMiles)} into {Seasons.The(lane.DestRegion)}: " +
               $"its jobs run {Units.Dist(lo):N0} to {Units.Distance(hi)}.";
     }
 
@@ -672,7 +672,7 @@ public static class Lanes
         if (Calls.ActiveBooking(c) is { } busy) throw new InvalidOperationException($"Deliver {busy.Number} first.");
         var board = LoadDesk.Evaluate(c);
         var v = Matches(c, lane, board).Jobs.FirstOrDefault(x => x.Load.Id == loadId)
-                ?? throw new InvalidOperationException($"That job does not fit {lane.Number}: it has to start in {lane.PickupCity}, deliver into the {lane.DestRegion}, and run {Units.Dist(lane.MinMiles):N0} to {Units.Distance(lane.MaxMiles)}.");
+                ?? throw new InvalidOperationException($"That job does not fit {lane.Number}: it has to start in {lane.PickupCity}, deliver into {Seasons.The(lane.DestRegion)}, and run {Units.Dist(lane.MinMiles):N0} to {Units.Distance(lane.MaxMiles)}.");
         var broker = c.Brokers.First(b => b.Id == lane.BrokerId);
         var rate = Math.Min(v.Load.GameRevenue, Math.Round(lane.RatePerMile * (decimal)v.Load.LoadedMiles, 2));
         var booking = new Booking

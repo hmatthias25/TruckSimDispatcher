@@ -245,6 +245,29 @@ As built:
 - `HomeLife` puts Thanksgiving, Christmas and New Year's Day on the calendar. For ETS2: Christmas, New Year and Easter, with Easter worked out per year on the app's own calendar.
 - The original plan's rule stands: in ETS2 the law (the Mobility Package's home ceiling, already in Core) also sends the driver home, and where the two disagree the law wins.
 
+*Sections 6 and 7 built 2026-12-10.* As built:
+- **Seasons** (`Seasons.Ets2Index`): `Seasons.Index` now picks the career's game. ATS's table is unchanged (`AtsIndex`). The European curves on the five kinds:
+  - **Retail:** a soft January and February (0.85); the Christmas peak, 1.15 in October and 1.2 in November and December.
+  - **Produce:**
+    - Iberia: 1.25 in December to February, easing to 1.1 by May, 1.05 to 1.1 through the summer fruit.
+    - Italy & Balkans, South-east and the Middle East: summer fruit, 1.15 to 1.2 from June to September.
+    - Elsewhere: close to flat.
+  - **Grain:** the harvest in Eastern, Central and Benelux & France: 1.15 in July, 1.25 in August, 1.2 in September.
+  - **Building:** the Nordic and Baltic winter, 0.7 in December to February; steady elsewhere.
+  - **Fuel:** heating fuel in the northern winter (British Isles, Central, Nordic, Baltic, Eastern).
+  - **The August shutdown:** in Benelux & France, Italy & Balkans and Iberia, retail, building and fuel drop to 0.85 or less. Produce and grain carry on.
+- **Region names in sentences** (`Seasons.The`): ATS keeps "the Midwest". In ETS2 a region is said as "central Europe", "Iberia", "the Baltic states", "Benelux and France" and so on. This is used in the season notes, lane offers and lane messages, the where-to answers, and "my freight's in…".
+- **Easter** (`HomeLife.EasterDay`):
+  - The western date, from the Gregorian computus, moved to the nearest Sunday on the app's own weekdays, as Thanksgiving is kept on the app's Thursday.
+  - With a family, Easter takes Thanksgiving's place on the calendar, beside Christmas and New Year's Day.
+  - Freight is quiet from Good Friday to Easter Monday.
+- **Not done here:** the Mobility Package's home ceiling in home life belongs with cabotage, so it's moved to step 7.
+- **Tests:** `oo-ets2-seasons` (15 checks) covers:
+  - August: the shutdown in Iberia and France, the harvest in central Europe, the European wording;
+  - December: Spanish produce, the Nordic winter, the Christmas peak;
+  - Easter on its Sunday, with freight quiet over it;
+  - an ATS career keeping Thanksgiving and the US seasons.
+
 ### 8. Cabotage and returning the truck (small, if the check holds)
 
 - Refusal on the board comes from `DispatchEngine.Evaluate` already.
