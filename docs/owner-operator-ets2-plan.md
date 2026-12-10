@@ -327,6 +327,15 @@ As built:
 - A **US-words check** over every ETS2 view, as the Dispatcher's ETS2 suite does: no "mi", "$", "gal", "MC", "DOT", "IFTA" or "Thanksgiving".
 - Every existing ATS `oo-*` suite passes unchanged at every step.
 
+*Built 2026-12-10.* As built:
+- **The manual** has a new chapter 18, "Euro Truck Simulator 2": what changes on screen, forwarders, the exchange (with four screenshots, the first time the Exchange tab was seen in a browser), payment terms and factoring, cabotage, the four-week home rule, and Europe's freight year with Easter. Quick reference and Questions move to 19 and 20, and Quick reference gains five ETS2 rows. The cover says 0.93 and both games, and chapter 1 no longer says "ATS only". The screenshots come from a new ETS2 section in `docs/owner-operator/shoot.cjs`.
+- **The suites** ended up named by step, not as listed above: `oo-ets2-start` (with the US-words check), `oo-ets2-forwarders`, `oo-ets2-terms`, `oo-ets2-exchange`, `oo-ets2-seasons` and `oo-ets2-cabotage`.
+- **Found by the screenshots and fixed:**
+  - The page showed times of day in 12-hour form in every career. In ETS2 it now uses the 24-hour clock, as the Dispatcher does, including the examples in the boxes and the setup screen's starting time.
+  - Eight leftover "broker" words on the page now follow the game: the directory's column heading and hint, the earnings table, the dock note, the credit grades, home life and the trailer hint.
+  - The directory's region picker read "Work DE's region". In ETS2 it now names the region ("Work Central").
+- **Final run:** 5,916 checks across 254 suites, 0 failed. Packaged as `TruckSimOwnerOperator-v0.93-alpha.zip` in Downloads.
+
 ## Build order
 
 1. **Regions and the gate.** Route all region calls through `Carriers.RegionOf` and the profile's list; prove ATS is unchanged. Then lift the gate and the dropdown, with the ETS2 starting figures.

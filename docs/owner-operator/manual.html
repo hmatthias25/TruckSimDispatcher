@@ -94,12 +94,12 @@
   <h1>Owner-Operator<br>Manual</h1>
   <div class="sub">Your truck, your authority, your brokers.</div>
   <div class="rulebar"></div>
-  <p style="font-size:11.5pt;color:#c3d2de;max-width:5.6in">Running American Truck Simulator as an owner/operator: finding freight
-    through brokers, negotiating the rate on the phone, planning whether a load can legally be made, and getting paid
+  <p style="font-size:11.5pt;color:#c3d2de;max-width:5.6in">Running American Truck Simulator or Euro Truck Simulator 2 as an owner/operator: finding freight
+    through brokers and forwarders, negotiating the rate on the phone, planning whether a load can legally be made, and getting paid
     &mdash; with the money kept honest between the game and the GDC Companion App.</p>
   <div class="facts">
-    <div><span>Version</span>0.92 alpha</div>
-    <div><span>Game</span>American Truck Simulator (Euro Truck Simulator 2 to follow)</div>
+    <div><span>Version</span>0.93 alpha</div>
+    <div><span>Game</span>American Truck Simulator or Euro Truck Simulator 2</div>
     <div><span>Runs beside</span>The GDC Companion App, and TruckSim Dispatcher if you play both</div>
     <div><span>Program</span>TruckSimOwnerOperator.exe &middot; opens in your browser</div>
   </div>
@@ -132,8 +132,9 @@
     <div><span class="n">15</span><span class="t"><b>Where you are, and your trailer</b><span>Position, clocks, owning a trailer</span></span></div>
     <div><span class="n">16</span><span class="t"><b>Settings</b><span>Cost per mile, skills, Long Distance, the AI key</span></span></div>
     <div><span class="n">17</span><span class="t"><b>Your record and standing</b><span>What builds it and what costs it</span></span></div>
-    <div><span class="n">18</span><span class="t"><b>Quick reference</b><span>Every number in one place</span></span></div>
-    <div><span class="n">19</span><span class="t"><b>Questions</b><span>When something is not what you expected</span></span></div>
+    <div><span class="n">18</span><span class="t"><b>Euro Truck Simulator 2</b><span>Forwarders, the exchange, terms, cabotage</span></span></div>
+    <div><span class="n">19</span><span class="t"><b>Quick reference</b><span>Every number in one place</span></span></div>
+    <div><span class="n">20</span><span class="t"><b>Questions</b><span>When something is not what you expected</span></span></div>
   </div>
 </section>
 
@@ -176,7 +177,6 @@
   <ul>
     <li><b>No live link to the Companion App.</b> Its data is not open to other programs yet, so your cost per mile, your
       clocks and the game bank balance are typed in (or read off a screenshot), and transfers are made by you.</li>
-    <li><b>ATS only.</b> Euro Truck Simulator 2 follows.</li>
     <li><b>One truck.</b> Hiring drivers comes later.</li>
   </ul>
 </section>
@@ -185,7 +185,7 @@
 <section>
   <h2><span class="num">2</span>Installing and starting</h2>
   <ol>
-    <li>Unzip <code>TruckSimOwnerOperator-v0.92-alpha.zip</code> into a folder of its own, for example
+    <li>Unzip <code>TruckSimOwnerOperator-v0.93-alpha.zip</code> into a folder of its own, for example
       <code>Documents\TruckSim Owner-Operator</code>.</li>
     <li>Double-click <b>TruckSimOwnerOperator.exe</b>. A small console window opens and your browser opens the app at
       <code>http://127.0.0.1:5273</code>. Nothing needs installing: no .NET, no internet connection.</li>
@@ -1161,9 +1161,109 @@
     are doubled, with a quarter of days turned away even for an old hand.</p>
 </section>
 
+<!-- ============================================================ ETS2 -->
+<section>
+  <h2><span class="num">18</span>Euro Truck Simulator 2</h2>
+  <p>Choose <b>Euro Truck Simulator 2</b> on the first screen and the career is a European one. Everything in this book works
+    the same way, with the differences in this chapter. The driving and planning side is the one TruckSim Dispatcher already
+    uses for ETS2: EU driving and rest rules, ferries, the Channel crossings and the game's own cities and companies.</p>
+
+  <h3>What changes on screen</h3>
+  <table>
+    <tr><th style="width:30%">In ATS</th><th>In ETS2</th></tr>
+    <tr><td>Miles, gallons, mpg, pounds</td><td>Kilometres, litres, L/100 km, kilograms. Type them as the game shows them.</td></tr>
+    <tr><td>Dollars</td><td>Euros. The game bank and every rate are in &euro;.</td></tr>
+    <tr><td>AM and PM</td><td>The 24-hour clock. <code>18:30</code> and <code>6:30 PM</code> are both still read.</td></tr>
+    <tr><td>States</td><td>Countries, and the game's own regions: Central, Benelux &amp; France, Iberia, Italy &amp; Balkans, British Isles,
+      Nordic, Baltic, Eastern and South-east.</td></tr>
+    <tr><td>US driving clocks (11 / 14 / 70)</td><td>EU limits: 9 hours driving (10 twice a week), 4.5 hours before a 45-minute break,
+      56 hours a week and 90 a fortnight.</td></tr>
+    <tr><td>Brokers, rate confirmation, authority</td><td>Forwarders, the transport order, your Community licence.</td></tr>
+    <tr><td>Cost per mile</td><td>Cost per km: about &euro;1.10, &euro;1.25 or &euro;1.40 by preset to start with.</td></tr>
+  </table>
+
+  <h3>Forwarders</h3>
+  <p>A forwarder plays the part a broker plays in ATS: it holds the shipper's job, keeps a margin and pays you the rest. Each has a name
+    in its own country's language (Spedition, Transportes, Spedycja, Haulage&hellip;) and a rep from that country. They work by
+    phone exactly as Section 8 describes, in &euro; and km. The companies that hire you directly are the game's own firms: IKA Bohag
+    and SellPlan, Sanbuilders and Trameri, EuroAcres and Low Field Family Plant Farm, NS Oil and CNP.</p>
+  <figure><img src="img/ets2-directory.png"><figcaption>The forwarder directory in a new career. Starters post on the exchange
+    and take no calls.</figcaption></figure>
+  <div class="rule"><h4>A new operator starts on the exchange</h4>
+    <p>In ETS2 the <b>starter forwarders do not take calls</b> and never ring you with a lane. Their work is on the freight exchange,
+      open to anyone. The phone opens at the established tier, once your record meets its bar (Section 7): better rates, regular
+      lanes and calls while you drive.</p></div>
+
+  <h3>The freight exchange</h3>
+  <p>The <b>Exchange</b> tab appears only in an ETS2 career. Every job on the board you read in is posted there by a forwarder who
+    works the region it loads in and handles that freight. The posted price is below the game's pay, a little lower than a
+    phone booking, because an exchange forwarder keeps more.</p>
+  <figure><img src="img/ets2-exchange.png"><figcaption>The exchange: the posted price, the game's pay under it, what you keep after your
+    running cost, and a Bid button on each posting.</figcaption></figure>
+  <ol>
+    <li><b>Bid.</b> One price per posting. At the posted price is a fair bid; under it beats more carriers; over it needs a reason, and
+      only a true one helps (you run empty to get there, it ends in a dead market, the window is tight, your record). You cannot bid
+      more than the game pays, or while you are on a load.</li>
+    <li><b>Wait.</b> The answer comes 20 to 90 minutes of game time later (10 to 30 if the job is about to leave the board) and shows the
+      next time you report the time. Other carriers bid too, against a price you never see: it moves with the markets at both ends,
+      the season, how soon the job leaves the board and your record.</li>
+    <li><b>Won.</b> The load is booked exactly as a phone booking is: take the job in the game then. Lost, and the job is not
+      offered to you again that day. Reading the board in again gives the same prices, so a bid cannot be re-rolled.</li>
+  </ol>
+  <figure class="md"><img src="img/ets2-bid.png"><figcaption>One bid, with the reasons that can lift it over the posted price.</figcaption></figure>
+  <figure><img src="img/ets2-waiting.png"><figcaption>A bid out, and when its answer is due.</figcaption></figure>
+  <div class="rule"><h4>Several bids at once: the first win books</h4>
+    <p>You may have bids out on several postings. The <b>first one to come back won is booked</b>, and every other bid still out is
+      withdrawn: the truck is taken. Booking by phone withdraws them too. Bid wide and you get a load sooner, but you give up choosing
+      which.</p></div>
+  <p>The exchange costs <b>&euro;180 a month</b>, added to your monthly bills so it counts in your cost per km. Cancel it on the
+    Exchange tab and live on calls, or subscribe again when you need it.</p>
+
+  <h3>Getting paid in Europe</h3>
+  <p>European forwarders pay slower than American brokers, and the south slowest. Terms are counted in game days, as in ATS.</p>
+  <table>
+    <tr><th style="width:40%">Region</th><th>Starter</th><th>Established</th><th>Premium</th></tr>
+    <tr><td>North and west: British Isles, Benelux &amp; France, Central, Nordic</td><td>45 or 60</td><td>45</td><td>30</td></tr>
+    <tr><td>East: Eastern, Baltic</td><td>60</td><td>60</td><td>45</td></tr>
+    <tr><td>South: Iberia, Italy &amp; Balkans, South-east</td><td>75 or 90</td><td>75</td><td>60</td></tr>
+    <tr><td>Companies that hire you directly</td><td colspan="3">30 everywhere</td></tr>
+  </table>
+  <p>Factoring (Section 12) charges for the wait: the credit fee plus <b>one point for every full 30 days past net 30</b>. An A
+    invoice costs 2.5% at net 30, 3.5% at net 60 and 4.5% at net 90. The Factor button shows the fee before you press it.</p>
+
+  <h3>Cabotage</h3>
+  <p>EU law limits <b>cabotage</b>: domestic loads inside a country that is not the truck's home. After an international delivery
+    into a foreign country, you may run <b>up to three domestic loads there within seven days</b>; then you leave. The app keeps
+    count from your deliveries:</p>
+  <ul>
+    <li>A domestic load in another country with no cabotage period open (say Lyon to Paris, before you have delivered into France)
+      is refused: a red <b>cabotage: not allowed</b> badge on the board, no Bid button on the exchange, and no forwarder offers it.</li>
+    <li>The board and the exchange show where you stand: <i>Cabotage in France: 2 of 3 domestic loads left, until Tue Day 9 &middot; 15:30</i>.</li>
+    <li>A load back home, or on to another country, is always allowed. A delivery home ends the period.</li>
+  </ul>
+
+  <h3>Home at least every four weeks</h3>
+  <p>The EU's Mobility Package brings a driver home at least every four weeks, so in ETS2 the home promise (Section 14) cannot be set
+    above <b>28 days</b>. A career started with more is set to 28.</p>
+
+  <h3>Europe's freight year</h3>
+  <table>
+    <tr><th style="width:30%">When</th><th>What happens</th></tr>
+    <tr><td>December to May</td><td>Spanish produce: busiest December to February, strong into May (Iberia)</td></tr>
+    <tr><td>January and February</td><td>Retail is soft; building is slow in the Nordic and Baltic winter; fuel is busier in the north</td></tr>
+    <tr><td>June to September</td><td>Summer fruit in Italy &amp; Balkans and the South-east</td></tr>
+    <tr><td>July to September</td><td>The grain harvest in the East, Central, and Benelux &amp; France</td></tr>
+    <tr><td>August</td><td>The shutdown: in Benelux &amp; France, Italy &amp; Balkans and Iberia, retail, building and fuel freight goes slow.
+      Farm freight carries on.</td></tr>
+    <tr><td>October to December</td><td>The Christmas peak in retail</td></tr>
+  </table>
+  <p>With a family, <b>Easter</b> takes Thanksgiving's place on the calendar beside Christmas and New Year's Day. Freight is quiet
+    from Good Friday to Easter Monday, and home counts double, as at the other holidays.</p>
+</section>
+
 <!-- ============================================================ 17 -->
 <section>
-  <h2><span class="num">18</span>Quick reference</h2>
+  <h2><span class="num">19</span>Quick reference</h2>
   <table>
     <tr><th style="width:44%">Rule</th><th>Number</th></tr>
     <tr><td>A broker's rate</td><td>Never above the game's pay for the job</td></tr>
@@ -1187,12 +1287,17 @@
     <tr><td>Hitting bottom</td><td>At 0: home for 7 days, no bookings</td></tr>
     <tr><td>The season</td><td>Busy: brokers keep up to ~4 points less and ring more; slow: they keep ~2 more and ring less</td></tr>
     <tr><td>The holidays</td><td>Brokers keep 5% more; home counts double</td></tr>
+    <tr><td>ETS2: the exchange</td><td>&euro;180 a month; one bid per posting; answer in 20&ndash;90 min of game time; the first win books</td></tr>
+    <tr><td>ETS2: forwarders' terms</td><td>30&ndash;60 days north and west, 45&ndash;60 east, 60&ndash;90 south; 30 at a company</td></tr>
+    <tr><td>ETS2: factoring past net 30</td><td>One point more for every full 30 days</td></tr>
+    <tr><td>ETS2: cabotage</td><td>Three domestic loads within 7 days of an international delivery into the country</td></tr>
+    <tr><td>ETS2: home promise</td><td>28 days at most</td></tr>
   </table>
 </section>
 
 <!-- ============================================================ 18 -->
 <section>
-  <h2><span class="num">19</span>Questions</h2>
+  <h2><span class="num">20</span>Questions</h2>
   <h4>A broker offered me a worse job than the best one on the board.</h4>
   <p>That is the starter tier working as meant. Ask &ldquo;anything better?&rdquo;, try another broker, or build the record
     that gets you to established brokers.</p>

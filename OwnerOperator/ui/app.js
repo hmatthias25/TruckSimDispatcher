@@ -83,14 +83,17 @@ const monthDayOf = (day) => new Date(EPOCH + (Math.max(1, day) - 1 + (S?.status?
   .toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
 const gapHours = (a, b) => { const x = Date.parse(isoUtc(a)), y = Date.parse(isoUtc(b)); return Number.isFinite(x) && Number.isFinite(y) ? (y - x) / 3600000 : null; };
 
-/* Times of day as typed. ATS shows AM and PM, so that is how they are shown; "18:30", "6:30 pm", "1830" and "6pm" are
-   all read whichever way they come, and sent as 24-hour. The same rules as the company-driver app. */
+/* Times of day as typed. ATS shows AM and PM and ETS2 the 24-hour clock, so that is how each is shown; "18:30",
+   "6:30 pm", "1830" and "6pm" are all read whichever way they come, and sent as 24-hour. */
 const fmtTod = (t) => {
   const m = String(t || '').match(/^(\d{1,2}):(\d{2})/);
   if (!m) return t || '';
+  if (EU()) return `${m[1].padStart(2, '0')}:${m[2]}`;
   const h = +m[1];
   return `${h % 12 === 0 ? 12 : h % 12}:${m[2]} ${h < 12 ? 'AM' : 'PM'}`;
 };
+/** An example time of day in the game's own form, for placeholders. */
+const TOD_EX = () => EU() ? '18:30' : '6:30 PM';
 /** Any typed time of day to "HH:mm", or '' if it is not one. */
 const parseTod = (raw) => {
   const t = String(raw || '').trim().toLowerCase().replace(/\s+/g, ' ');
@@ -131,7 +134,7 @@ function dayTimeInput(p, iso, label) {
     <span style="display:flex;gap:6px;align-items:center">
       <input id="${p}-day" type="number" min="1" step="1" class="spin" style="flex:0 0 84px" data-dow="${p}-dow" value="${day}" title="Game day">
       <span id="${p}-dow" class="badge info" style="flex:0 0 auto" title="Day 1 is a Monday. Check it against the game.">${dowForDay(day)}</span>
-      <input id="${p}-tod" inputmode="text" maxlength="8" style="flex:1 1 auto;min-width:84px" placeholder="6:30 PM"
+      <input id="${p}-tod" inputmode="text" maxlength="8" style="flex:1 1 auto;min-width:84px" placeholder="${TOD_EX()}"
         value="${fmtTod(iso ? timeOf(iso) : timeOf(S.status.gameTime))}" title="Time of day: 6:30 PM or 18:30, either works">
     </span></label>`;
 }
@@ -309,6 +312,8 @@ async function showStart() {
     const ets2 = $('st-game').value === 'ETS2';
     document.querySelectorAll('.st-gamename').forEach((x) => { x.textContent = ets2 ? 'ETS2' : 'ATS'; });
     document.querySelectorAll('.st-dist').forEach((x) => { x.textContent = ets2 ? 'kilometre' : 'mile'; });
+    if (['8:00 AM', '08:00'].includes($('st-time').value)) $('st-time').value = ets2 ? '08:00' : '8:00 AM';
+    $('st-time').placeholder = ets2 ? '08:00' : '8:00 AM';
     $('st-home').placeholder = ets2 ? 'Start typing a city, e.g. Dortmund, DE' : 'Start typing a city, e.g. Kansas City, KS';
     try {
       const cities = await api('/cities?game=' + encodeURIComponent($('st-game').value));
@@ -664,7 +669,7 @@ function boardView() {
       ? `Just what is going out of ${esc(S.lane.dockName)}: no run to the shipper. Show the ${BR()} these first.`
       : `Everything on offer in ${esc(S.status.city)}, including jobs across town.`}</p>` : '';
   const dockLine = S.status.atDock && !atDockStage() ? `<div class="callout"><p style="margin:0">At <b>${esc(S.status.dock || 'the receiver')}</b>,
-      where you dropped: brokers offer its own jobs first (no empty ${DUW()} to them).
+      where you dropped: ${BRS()} offer its own jobs first (no empty ${DUW()} to them).
       <button class="btn tiny" id="dk-leave">I've left the dock</button>
       <span class="hint">After a rest of 8 hours or more, the app takes it you have.</span></p></div>` : '';
   return whereHtml() + bookingBanner() + laneBanner() + dockLine + intro + seasonTableHtml() + `
@@ -1055,14 +1060,14 @@ function facilityHtml(t, k) {
         <b>${esc(gt(t.workStartsGameTime))}</b>. That was <b>my estimate</b>, not something the game measured. If they took you at a
         different time, put it here and I will use yours.</p>
       <label style="max-width:16rem">They actually took you at
-        <input id="c-tookyou" placeholder="6:30 PM" value="${esc(fmtTod(timeOf(t.workStartsGameTime)))}"></label></div>` : ''}
+        <input id="c-tookyou" placeholder="${TOD_EX()}" value="${esc(fmtTod(timeOf(t.workStartsGameTime)))}"></label></div>` : ''}
     ${load === null || unload === null ? `<div class="grid3" style="margin-top:8px">
       <label>Loading<input id="c-load" inputmode="numeric" placeholder="h:mm" value="${hin(t.loadingHours)}"></label>
       <label>Unloading<input id="c-unload" inputmode="numeric" placeholder="h:mm" value="${hin(t.unloadingHours)}"></label>
       <label>Detention<input id="c-det" inputmode="numeric" placeholder="h:mm" value="0:00"></label>
       <label class="chk" title="${esc(GAME())} finishes the unload the moment you take a load from this location, so the clock has already moved.">
         <input id="c-unloadran" type="checkbox"> Unload already ran (took the next job off this facility's board)</label>
-      <label>Clock when you were finished and away<input id="c-released" placeholder="6:30 PM, optional: beats a duration"></label>
+      <label>Clock when you were finished and away<input id="c-released" placeholder="${TOD_EX()}, optional: beats a duration"></label>
     </div>
     <p class="hint">Fallback for what you did not log. Log the pairs next time and this works itself out.</p>`
     : '<p class="hint">Off the log, so there is nothing to type. The summary shows the times it used.</p>'}
@@ -1092,7 +1097,7 @@ function dropHookGatesHtml(t, k) {
       <p style="margin:0 0 6px">You arrived <b>${esc(gt(t.arrivedGameTime))}</b> and I told you at the gate they would take you at
         <b>${esc(gt(t.workStartsGameTime))}</b>. That was <b>my estimate</b>. If they took you at a different time, put it here and I will use yours.</p>
       <label style="max-width:16rem">They actually took you at
-        <input id="c-tookyou" placeholder="6:30 PM" value="${esc(fmtTod(timeOf(t.workStartsGameTime)))}"></label></div>` : ''}
+        <input id="c-tookyou" placeholder="${TOD_EX()}" value="${esc(fmtTod(timeOf(t.workStartsGameTime)))}"></label></div>` : ''}
   </fieldset>`;
 }
 
@@ -1248,7 +1253,7 @@ function activeView() {
           : e.kind === 'Rest' ? ' <span class="badge warn">no end time</span>' : ''} ${e.detail && e.detail !== e.kind ? '· ' + esc(e.detail) : ''}${
           e.gallons ? ` <b>${vol(e.gallons)}</b>` : ''}
           <button class="btn tiny ghost" data-fix="${esc(e.id)}" title="Correct or drop this entry">fix</button></span></div>`).join('')}</div>
-        <p class="hint">Typed a stamp wrong? <b>fix</b> it here. One AM/PM slip otherwise teaches the planner a dock time that never happened.</p>` : ''}
+        <p class="hint">Typed a stamp wrong? <b>fix</b> it here. ${EU() ? 'One slipped hour' : 'One AM/PM slip'} otherwise teaches the planner a dock time that never happened.</p>` : ''}
     </div>
 
     ${t.windowWarning ? `<div class="panel">
@@ -1257,7 +1262,7 @@ function activeView() {
       <p class="hint">Due ${esc(gt(t.dueGameTime))} as it stands. Read the time to deliver off the job screen and correct it here.</p>
       <div class="grid3">
         <label>Time to deliver<input id="wf-hours" inputmode="numeric" placeholder="h:mm from the job screen"></label>
-        <label>Note<input id="wf-note" placeholder="e.g. window reads 6:15 AM to 12:55 PM"></label>
+        <label>Note<input id="wf-note" placeholder="e.g. window reads ${EU() ? '06:15 to 12:55' : '6:15 AM to 12:55 PM'}"></label>
         <div class="row-actions" style="align-self:end"><button class="btn go" id="wf-go">Correct the window</button></div>
       </div></div>` : ''}
    </div>
@@ -1559,13 +1564,13 @@ function brokersView() {
       <span class="sub">Your record: ${r.loads} load(s), ${r.onTimePct}% on time, ${r.daysWithAuthority} day(s) with your ${EU() ? 'licence' : 'authority'}</span>
       <span class="spacer"></span>
       <select id="br-filter">
-        <option value="here" ${brokerFilter === 'here' ? 'selected' : ''}>Work ${esc(S.status.state)}'s region</option>
+        <option value="here" ${brokerFilter === 'here' ? 'selected' : ''}>Work ${EU() && S.status.region ? esc(S.status.region) : esc(S.status.state) + "'s region"}</option>
         <option value="takes" ${brokerFilter === 'takes' ? 'selected' : ''}>Will take my call</option>
         <option value="all" ${brokerFilter === 'all' ? 'selected' : ''}>Everyone I know, closed and bankrupt too</option>
       </select></div>
     ${reputationView()}
     ${shown.length ? `<div class="tablewrap"><table class="grid brokers"><thead><tr>
-        <th>Broker</th><th>Tier</th><th>Based</th><th>Works</th><th>Pays</th><th class="credit">Credit</th><th>Requirement</th><th>Notes</th><th></th>
+        <th>${BRC()}</th><th>Tier</th><th>Based</th><th>Works</th><th>Pays</th><th class="credit">Credit</th><th>Requirement</th><th>Notes</th><th></th>
       </tr></thead><tbody>${shown.map((b) => `<tr class="${b.trading ? '' : 'gone'}">
         <td><b>${esc(b.name)}</b>${b.kind === 'Shipper' ? ' <span class="badge violet">Company</span>' : ''}${isNew(b) ? ' <span class="badge info">New</span>' : ''}
           ${b.trading ? '' : ` <span class="badge ${b.status === 'Bankrupt' ? 'bad' : 'mute'}">${esc(b.status)}${b.statusGameTime ? ' ' + esc(gt(b.statusGameTime)) : ''}</span>`}
@@ -1603,7 +1608,7 @@ function creditRiskView() {
       on the Money tab and, in two to four weeks, you get back five to twenty ${EU() ? 'per cent of it' : 'cents on the dollar'}. A factored invoice is the factor's loss, not yours.
       ${EU() ? `Terms run longer in Europe: 30 to 60 days in the north and west, 45 to 60 in the east, 60 to 90 in the south. A factor charges a
       point more for every 30 days past net 30, so a net-90 invoice costs two points more to sell.` : ''}
-      A broker who closes its doors still pays what it owes. Grades move: every Friday some brokers go up a grade and some go down.</p>
+      A ${BR()} who closes its doors still pays what it owes. Grades move: every Friday some ${BRS()} go up a grade and some go down.</p>
   </details>`;
 }
 
@@ -1615,7 +1620,7 @@ function reputationView() {
   return `<div class="repline"><span class="hint">Your name with the ${BRS()}:</span>
     ${reps.map((x) => `<span class="badge ${cls(x.words)}" title="${x.score}">${esc(x.region)}: ${esc(x.words)}</span>`).join(' ')}
     <span class="hint">On-time loads out of a region build it; late loads, claims and loads handed back cost it. A good name gets you past
-      brokers who give their loads to more experienced drivers; a bad one gets you turned away more.</span></div>`;
+      ${BRS()} who give their loads to more experienced drivers; a bad one gets you turned away more.</span></div>`;
 }
 
 /** The Fridays' news, for the regions you have reached. */
@@ -1859,7 +1864,7 @@ function loadsHtml(loads) {
   if (!loads.length) return '';
   return `<div class="panel"><div class="panel-head"><h2>Per load</h2><span class="sub">The last ${loads.length}, at today's cost factor</span></div>
     <div class="tablewrap"><table class="grid"><thead><tr>
-      <th>Load</th><th>Broker</th><th>Game pay</th><th>Rate</th><th>Their cut</th><th>Rate/${DU()}</th><th>${DU()}</th><th>Est. cost</th><th>Fees</th><th>Left you</th>
+      <th>Load</th><th>${BRC()}</th><th>Game pay</th><th>Rate</th><th>Their cut</th><th>Rate/${DU()}</th><th>${DU()}</th><th>Est. cost</th><th>Fees</th><th>Left you</th>
     </tr></thead><tbody>${loads.map((l) => `<tr>
       <td><b>${esc(l.number)}</b><div class="hint">${esc(l.cargo)} to ${esc(l.to)}</div></td><td>${esc(l.brokerName)}</td>
       <td>${money(l.gamePay)}</td><td>${money(l.rate)}${l.detention ? `<div class="hint">+${money(l.detention)} detention</div>` : ''}</td>
@@ -2089,7 +2094,7 @@ function homeBanner() {
   const ring = ringBanner();
   if (ring) return ring;
   if (h.bottomUntil) return `<div class="callout bad"><h4>Home life has hit bottom</h4>
-    <p>Go home. No broker will book you until ${esc(gt(h.bottomUntil))}, and the truck's costs keep running.</p></div>`;
+    <p>Go home. No ${BR()} will book you until ${esc(gt(h.bottomUntil))}, and the truck's costs keep running.</p></div>`;
   if (h.call) return `<div class="callout bad"><h4>Home called</h4><p>${esc(h.call.reason)} Be home by
     ${esc(gt(h.call.beHomeByGameTime))}.</p>
     ${S.booking ? `<p>You are booked on ${esc(S.booking.number)}. Deliver it on the way if you can, or hand it back: that is a
@@ -2140,7 +2145,7 @@ function homeView() {
       ${h.dates.length ? h.dates.map((d) => `<div><b>Day ${d.day}</b> (${dowForDay(d.day)}, ${monthDayOf(d.day)}): ${esc(d.title)}${
         d.holiday ? ` ${badge('warn', `holiday: missing it costs ${d.missCost}`)}` : ''}</div>`).join('') : '<div class="empty">Nothing on the calendar.</div>'}
       <p class="hint">Be home at any time on that game day and you make it: +15. Miss it and it costs 25. Within five days of one,
-        brokers look for a load that gets you home for it.</p>
+        ${BRS()} look for a load that gets you home for it.</p>
       ${h.recent.length ? `<p class="hint">${h.recent.map((d) => `Day ${d.day}, ${esc(d.title)}: ${d.status === 'Made' ? 'made it' : 'missed'}`).join(' · ')}</p>` : ''}</div>
     <div class="panel"><div class="panel-head"><h2>Your promise</h2></div>
       <div class="grid2">
@@ -2160,7 +2165,7 @@ function headHomeHtml() {
       ${pull ? badge('warn', pull.why) : ''}<div class="spacer"></div><span class="sub">to ${esc(S.profile.homeCity)}, ${esc(S.profile.homeState)}</span></div>
     ${pull ? `<p><b>${BRSC()} know.</b> Ring one from a break (or answer when one rings) and they look for a load that ends near home:
       a lane home, or the job on the board that gets you there.</p>` : `<p class="hint">Home is not pulling yet. Within five days of
-      your promise or a date at home, or below ${h.callBelow}, brokers start looking for loads that get you home.</p>`}
+      your promise or a date at home, or below ${h.callBelow}, ${BRS()} start looking for loads that get you home.</p>`}
     ${S.booking ? `<p class="hint">Deliver ${esc(S.booking.number)} first, or hand it back from Active Load.</p>`
       : r ? `<h3 class="sect">Or run home empty</h3>
       <p>About <b>${dist(r.miles)}</b>: home <b>${esc(gt(r.arrival))}</b>${r.restsRequired ? `, with ${r.restsRequired} rest(s) on the way` : ''},
@@ -2265,7 +2270,7 @@ function trailerHtml() {
       <span class="sub">${S.trailer?.powerOnly ? 'Power-only: the shipper\'s trailer, off the Freight Market' : `Your own ${esc(S.trailer?.type || '')}: the Cargo Market`}</span></div>
       ${S.truck ? `<p>${esc(S.truck.year)} ${esc(S.truck.make)} ${esc(S.truck.model)}, ${econ(S.truck.avgMpg)}.</p>` : ''}
       <p class="hint">Bought a trailer in the game? Put it here. It goes behind the truck: the Cargo Market opens, dock times follow it,
-        and specialist brokers for its trade will talk to you.</p>
+        and specialist ${BRS()} for its trade will talk to you.</p>
       <div class="grid4">
         <label>Kind<select id="tl-type">${(S.ownableTrailers || []).map((t) => `<option ${S.ownedTrailer?.type === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
         <label>Plate / ID in the game<input id="tl-id" value="${esc(S.ownedTrailer?.ref || '')}"></label>

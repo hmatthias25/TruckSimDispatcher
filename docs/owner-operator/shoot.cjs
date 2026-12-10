@@ -253,6 +253,31 @@ async function shot(name, sel) {
     await ev(`document.querySelector('.riskbox').open = true`);
     await sleep(200);
     await shot('credit-risk', '.riskbox');
+
+    // 10. Euro Truck Simulator 2: forwarders, the exchange and a bid out, in euros and km.
+    await api('/reset', 'POST', { confirm: 'RESET' });
+    await api('/start', 'POST', { game: 'ETS2', driverName: 'Lena Brandt', homeCity: 'Dortmund', homeState: 'DE', day: 3, time: '08:00',
+      level: 0, longDistance: 2, highValue: 0, fragile: 0, justInTime: 0, adr: [], odometer: 1250, preset: 'Normal' });
+    await api('/board/add-many', 'POST', [
+      { cargo: 'Paper', destCity: 'Essen', destState: 'DE', loadedMiles: 25, gameRevenue: 620, deadlineHours: 20 },
+      { cargo: 'Canned Beans', destCity: 'Hannover', destState: 'DE', loadedMiles: 130, gameRevenue: 1480, deadlineHours: 26 },
+      { cargo: 'Lumber', destCity: 'Bremen', destState: 'DE', loadedMiles: 150, gameRevenue: 1690, deadlineHours: 30 },
+      { cargo: 'Tyres', destCity: 'Rotterdam', destState: 'NL', loadedMiles: 165, gameRevenue: 1850, deadlineHours: 30 },
+      { cargo: 'Glass', destCity: 'Frankfurt am Main', destState: 'DE', loadedMiles: 140, gameRevenue: 1560, deadlineHours: 9 },
+    ]);
+    await load(); await tab('exchange');
+    await shot('ets2-exchange', 'nav.tabs, #view');
+    await ev(`document.querySelector('[data-bid]').click()`);
+    await sleep(300);
+    await shot('ets2-bid', '#modal .modal-box');
+    await ev(`closeModal()`);
+    S = await api('/bootstrap');
+    const posting = S.exchange.open[0];
+    await api('/exchange/bid', 'POST', { postingId: posting.id, amount: Math.round(posting.price * 0.95 / 5) * 5 });
+    await tab('exchange');
+    await shot('ets2-waiting', '#view .panel:nth-child(2)');
+    await tab('brokers');
+    await shot('ets2-directory', '#view .panel .panel-head, #view .panel tbody tr:nth-child(10)');
   } finally {
     try { ws && ws.close(); } catch {}
     chrome.kill(); app.kill();
